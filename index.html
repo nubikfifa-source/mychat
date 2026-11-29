@@ -541,4 +541,96 @@ function openSet(){
 }
 
 try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||'';curAva=s.a||'';isDev=(s.u.toLowerCase()==='animefre4k'||!!s.d);isBot=(s.u.toLowerCase()===BOT_U.toLowerCase()||!!s.b);init();}}catch(e){}
+// === ИСПРАВЛЕНИЕ ВЫДАЧИ АДМИНКИ (БЕЗ УЧЁТА РЕГИСТРА) + ПРЕФИКСЫ РОЛЕЙ ===
+(function setupRolePrefixesAndFix(){
+  // 1. Поиск роли без учёта регистра букв
+  window.role = function(u, d=false){
+    if(!u) return 'USER';
+    const low = u.toLowerCase();
+    if(d || low === 'animefre4k') return 'DEV';
+    if(!st.roles) return 'USER';
+    if(st.roles[u]) return st.roles[u];
+    const key = Object.keys(st.roles).find(k => k.toLowerCase() === low);
+    return key ? st.roles[key] : 'USER';
+  };
+
+  window.assignRoleClean = function(nick, newRole){
+    if(!nick) return alert('Введите или выберите ник!');
+    if(!st.roles) st.roles = {};
+    Object.keys(st.roles).forEach(k => { if(k.toLowerCase() === nick.toLowerCase()) delete st.roles[k]; });
+    st.roles[nick] = newRole;
+    sync(newRole === 'USER' ? `👤 Снята роль с ${nick}` : `⭐ ${nick} получил роль [${newRole}]!`);
+    closeM();
+  };
+
+  // 2. Обновлённая панель выдачи ролей со списком игроков онлайн
+  window.openDev = function(){
+    if(!isDev) return;
+    const users = Array.from(new Set([...Object.keys(st.uCodes||{}), ...Object.keys(st.uIps||{}), ...getAccs().map(a=>a.u)])).filter(u => !isProt(u));
+    const opts = users.map(u => `<option value="${u}">${u} (сейчас: ${role(u)})</option>`).join('');
+    document.getElementById('cBody').innerHTML = `<b>⚡ Роли, префиксы и галочки [DEV]</b>
+      ${users.length ? `<select onchange="document.getElementById('tn').value=this.value"><option value="">-- Выбрать игрока из списка --</option>${opts}</select>` : ''}
+      <input id="tn" placeholder="Или введите ник вручную...">
+      <button style="background:#D35400" onclick="assignRoleClean(v('tn'),'ADMIN')">⭐ Выдать [ADMIN]</button>
+      <button style="background:#27AE60" onclick="assignRoleClean(v('tn'),'MODER')">🛡 Выдать [MODER]</button>
+      <button style="background:#1ABC9C" onclick="assignRoleClean(v('tn'),'JR_MODER')">🔰 Выдать [JR. MODER]</button>
+      <button style="background:#2980B9" onclick="st.ver[v('tn')]='blue';sync('🔵 Синяя галочка: '+v('tn'));closeM()">🔵 Синяя галочка</button>
+      <button style="background:#7F8C8D" onclick="st.ver[v('tn')]='gray';sync('⚪ Серая галочка: '+v('tn'));closeM()">⚪ Серая галочка</button>
+      <button style="background:#3498DB" onclick="togFreeze(v('tn'))">❄️ Фриз / Разфриз акка</button>
+      <button style="background:#566573" onclick="assignRoleClean(v('tn'),'USER')">❌ Снять роль</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  // 3. Префиксы перед ником в сообщениях и в шапке профиля
+  function getPrefixHtml(r){
+    if(r === 'DEV') return '<span class="bdg b-dev">[DEV]</span> ';
+    if(r === 'ADMIN') return '<span class="bdg b-adm">[ADMIN]</span> ';
+    if(r === 'MODER') return '<span class="bdg b-mod">[MODER]</span> ';
+    if(r === 'JR_MODER') return '<span class="bdg" style="background:#1ABC9C">[JR. MODER]</span> ';
+    return '';
+  }
+
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    origRenMsg(m);
+    if(!m || m.sys) return;
+    const row = document.getElementById('m_' + m.id);
+    const meta = row && row.querySelector('.meta');
+    if(meta && !meta.querySelector('.role-pref')){
+      const r = role(m.u, !!m.d);
+      if(r !== 'DEV' && r !== 'USER'){
+        // Убираем дублирующий бейдж справа и ставим яркий префикс перед ником
+        meta.querySelectorAll('.b-adm,.b-mod').forEach(el => el.remove());
+        const sp = document.createElement('span');
+        sp.className = 'role-pref';
+        sp.innerHTML = getPrefixHtml(r);
+        meta.insertBefore(sp, meta.firstChild);
+      }
+    }
+  };
+
+  const origInit = window.init;
+  window.init = function(){
+    origInit();
+    const r = role(curU, isDev);
+    if(!isDev && !isBot && r !== 'USER'){
+      document.getElementById('myTop').innerHTML = `${getPrefixHtml(r)}${curU}`;
+    }
+  };
+
+  const origOpenProf = window.openProf;
+  window.openProf = function(u, m=null){
+    origOpenProf(u, m);
+    const r = role(u, u && u.toLowerCase() === 'animefre4k');
+    const titleEl = document.getElementById('cBody')?.children;
+    if(titleEl && r !== 'DEV' && r !== 'USER' && !titleEl.innerHTML.includes('[')){
+      titleEl.innerHTML = `${getPrefixHtml(r)}${titleEl.innerHTML}`;
+    }
+  };
+
+  // Обновляем отображение текущего профиля сразу после загрузки модуля
+  if(curU && !isDev && !isBot && role(curU) !== 'USER'){
+    document.getElementById('myTop').innerHTML = `${getPrefixHtml(role(curU))}${curU}`;
+  }
+})();
 </script></body></html>
