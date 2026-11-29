@@ -606,3 +606,177 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
   }
 })();
 </script></body></html>
+// === ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ, УСЛОВИЯ И ЗАЩИТА MYCHAT GUARD ===
+(function setupLegalAndGuardInfo(){
+  window.openLegalModal = function(tab='terms'){
+    const tabsHtml = `
+      <div style="display:flex;gap:4px;margin-bottom:4px">
+        <button style="flex:1;font-size:11px;padding:6px;background:${tab==='terms'?'var(--acc)':'var(--in)'};color:${tab==='terms'?'#fff':'var(--txt)'}" onclick="openLegalModal('terms')">📜 Соглашение</button>
+        <button style="flex:1;font-size:11px;padding:6px;background:${tab==='rules'?'var(--acc)':'var(--in)'};color:${tab==='rules'?'#fff':'var(--txt)'}" onclick="openLegalModal('rules')">⚖️ Условия</button>
+        <button style="flex:1;font-size:11px;padding:6px;background:${tab==='guard'?'#16A085':'var(--in)'};color:${tab==='guard'?'#fff':'var(--txt)'}" onclick="openLegalModal('guard')">🛡 MyChat Guard</button>
+      </div>`;
+
+    let content = '';
+    if(tab === 'terms'){
+      content = `<b>📜 Пользовательское соглашение MyChat</b>
+        <div style="font-size:12px;line-height:1.45;color:var(--txt);text-align:left;display:flex;flex-direction:column;gap:6px">
+          <p>1. <b>Общие положения:</b> Регистрируясь или входя в MyChat, пользователь подтверждает согласие с настоящими правилами и обязуется соблюдать нормы безопасного общения.</p>
+          <p>2. <b>Запрещённый контент:</b> В мессенджере строго запрещены мошенничество (скам), реклама азартных игр и казино, фишинговые ссылки, материалы 18+ и оскорбления участников.</p>
+          <p>3. <b>Конфиденциальность и Cookie:</b> Данные сессии, настройки тем и локальная история сохраняются в Cookie и хранилище устройства для удобства работы.</p>
+        </div>`;
+    } else if(tab === 'rules'){
+      content = `<b>⚖️ Условия пользования сервисом</b>
+        <div style="font-size:12px;line-height:1.45;color:var(--txt);text-align:left;display:flex;flex-direction:column;gap:6px">
+          <p>• <b>Статусы и галочки:</b> ⚪ Серая галочка — базовая проверка; 🔵 Синяя галочка — подтверждённый участник; 🟡 Золотая галочка и префикс <b>[DEV]</b> — официальные разработчики MyChat.</p>
+          <p>• <b>Никнеймы:</b> Обычные пользователи могут менять никнейм не чаще 1 раза в 24 часа. Запрещено выдавать себя за администрацию или системного бота <b>MyChat</b>.</p>
+          <p>• <b>Санкции:</b> За нарушение условий аккаунт может быть заморожен (❄️ Фриз) или заблокирован по нику/IP на определённый срок или навсегда.</p>
+        </div>`;
+    } else {
+      content = `<b>🛡 Система защиты MyChat Guard</b>
+        <div style="font-size:12px;line-height:1.45;color:var(--txt);text-align:left;display:flex;flex-direction:column;gap:6px">
+          <p><b>MyChat Guard</b> — встроенный автоматический модуль безопасности, защищающий чаты от спама, скама и нежелательного контента в реальном времени.</p>
+          <p>1. <b>Фильтрация:</b> Система автоматически блокирует отправку запрещённых слов, мошеннических схем и ссылок на казино/18+ до их появления в чате.</p>
+          <p>2. <b>Система страйков:</b> При 1-м и 2-м нарушении выносится предупреждение. На 3-й страйк бот автоматически выдаёт мьют и отправляет отчёт в <b>Системные уведомления</b>.</p>
+          <p>3. <b>Апелляции:</b> Если блокировка или заморозка сработали по ошибке, обратитесь через кнопку <b>🆘 Техподдержка</b> — ИИ-бот разберёт заявку и передаст её разработчику.</p>
+        </div>`;
+    }
+
+    document.getElementById('cBody').innerHTML = `${tabsHtml}${content}<button style="margin-top:6px" onclick="closeM()">Понятно</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+    document.getElementById('cMod').style.zIndex = '100001';
+  };
+
+  // Добавляем чекбокс согласия на экран входа
+  const abox = document.querySelector('.abox');
+  const aErr = document.getElementById('aErr');
+  if(abox && aErr && !document.getElementById('agreeWrap')){
+    const wrap = document.createElement('div');
+    wrap.id = 'agreeWrap';
+    wrap.style.cssText = 'display:flex;align-items:flex-start;gap:7px;margin-top:10px;text-align:left;font-size:11.5px;color:#949BA4';
+    wrap.innerHTML = `<input type="checkbox" id="agreeChk" checked style="width:16px;height:16px;margin-top:2px;accent-color:#5288C1">
+      <label for="agreeChk" style="cursor:pointer">Я принимаю <span style="color:#5288C1;text-decoration:underline" onclick="event.preventDefault();openLegalModal('terms')">Пользовательское соглашение</span>, <span style="color:#5288C1;text-decoration:underline" onclick="event.preventDefault();openLegalModal('rules')">Условия</span> и правила <span style="color:#16A085;text-decoration:underline" onclick="event.preventDefault();openLegalModal('guard')">MyChat Guard</span></label>`;
+    abox.insertBefore(wrap, aErr);
+
+    const origDoAuth = window.doAuth;
+    window.doAuth = function(){
+      const chk = document.getElementById('agreeChk');
+      if(chk && !chk.checked){
+        document.getElementById('aErr').textContent = 'Необходимо принять Пользовательское соглашение!';
+        return;
+      }
+      origDoAuth();
+    };
+  }
+
+  // Добавляем кнопку правил в меню Настройки
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('legalSetBtn')){
+      const lb = document.createElement('button');
+      lb.id = 'legalSetBtn';
+      lb.style.background = '#16A085';
+      lb.textContent = '📜 Соглашение, Условия и MyChat Guard';
+      lb.onclick = () => { document.getElementById('sMod').style.display = 'none'; openLegalModal('terms'); };
+      sBody.insertBefore(lb, sBody.lastElementChild);
+    }
+  };
+})();
+</script></body></html>
+// === ИММУНИТЕТ ОТ БАНОВ ДЛЯ DEV И БОТА + БЕЙДЖ OFFICIAL ДЛЯ MYCHAT ===
+(function setupImmunityAndBotBadge(){
+  const IMMUNE = ['animefre4k', 'mychat'];
+  const isProtected = u => u && IMMUNE.includes(u.toLowerCase());
+
+  // 1. Защита от бана, IP-бана, заморозки и мьюта
+  function purgeImmunity(){
+    IMMUNE.forEach(acc => {
+      Object.keys(st.banned || {}).forEach(k => { if(k.toLowerCase() === acc) delete st.banned[k]; });
+      Object.keys(st.frozen || {}).forEach(k => { if(k.toLowerCase() === acc) delete st.frozen[k]; });
+      Object.keys(st.muted || {}).forEach(k => { if(k.toLowerCase() === acc) delete st.muted[k]; });
+      if(st.banInfo) delete st.banInfo['u_' + acc];
+      const ip = Object.keys(st.uIps || {}).find(k => k.toLowerCase() === acc);
+      if(ip && st.uIps[ip]){
+        delete st.bIps[st.uIps[ip]];
+        if(st.banInfo) delete st.banInfo['ip_' + st.uIps[ip]];
+      }
+    });
+  }
+
+  const origDoFBan = window.doFBan;
+  window.doFBan = function(){
+    const raw = (document.getElementById('fbT')?.value || '').trim().toLowerCase();
+    const devIp = (st.uIps && (st.uIps['animefre4k'] || st.uIps['MyChat'] || '')).toLowerCase();
+    if(isProtected(raw) || (devIp && raw === devIp)){
+      alert('🛡 Ошибка: аккаунт разработчика и официального бота MyChat имеют абсолютный иммунитет к банам!');
+      return;
+    }
+    origDoFBan();
+    purgeImmunity();
+  };
+
+  const origTogFreeze = window.togFreeze;
+  window.togFreeze = function(u){
+    if(isProtected(u)){
+      alert('🛡 Нельзя заморозить аккаунт разработчика или официального бота MyChat!');
+      return;
+    }
+    origTogFreeze(u);
+    purgeImmunity();
+  };
+
+  const origChkBan = window.chkBan;
+  window.chkBan = function(){
+    purgeImmunity();
+    if(isProtected(curU) || isDev || isBot){
+      document.getElementById('banScr').style.display = 'none';
+      return;
+    }
+    origChkBan();
+  };
+
+  // 2. Приписка OFFICIAL и специальная галочка бота для MyChat
+  const botBadgeHtml = ` <span style="background:linear-gradient(135deg,#00C853,#00B0FF);color:#fff;font-size:9px;padding:1px 5px;border-radius:5px;font-weight:800;letter-spacing:0.3px">OFFICIAL</span> <span title="Официальный бот MyChat" style="display:inline-flex;align-items:center;justify-content:center;background:#00B0FF;color:#fff;font-size:9.5px;padding:0 4px;height:15px;border-radius:7px;font-weight:900">🤖✔</span>`;
+
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    origRenMsg(m);
+    if(m && m.u && m.u.toLowerCase() === 'mychat'){
+      const row = document.getElementById('m_' + m.id);
+      const meta = row && row.querySelector('.meta');
+      if(meta && !meta.querySelector('.bot-off-mark')){
+        const span = document.createElement('span');
+        span.className = 'bot-off-mark';
+        span.innerHTML = botBadgeHtml;
+        meta.insertBefore(span, meta.lastElementChild);
+      }
+    }
+  };
+
+  const origOpenProf = window.openProf;
+  window.openProf = function(u, m=null){
+    origOpenProf(u, m);
+    if(u && u.toLowerCase() === 'mychat'){
+      const titleDiv = document.getElementById('cBody')?.children;
+      if(titleDiv && !titleDiv.innerHTML.includes('OFFICIAL')){
+        titleDiv.innerHTML += botBadgeHtml;
+      }
+    }
+  };
+
+  const origInit = window.init;
+  window.init = function(){
+    purgeImmunity();
+    origInit();
+    if(curU && curU.toLowerCase() === 'mychat'){
+      document.getElementById('myTop').innerHTML = `MyChat ${botBadgeHtml}`;
+    }
+  };
+
+  purgeImmunity();
+  if(curU && curU.toLowerCase() === 'mychat'){
+    document.getElementById('myTop').innerHTML = `MyChat ${botBadgeHtml}`;
+  }
+})();
+</script></body></html>
