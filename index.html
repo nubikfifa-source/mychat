@@ -594,3 +594,172 @@ let isBotManual = false;
   // Если текущий аккаунт уже загружен из куки — сразу записываем его в список
   if(curU && getAccs().length === 0) saveS();
 })();
+// === ПРОДВИНУТЫЙ БАН ПО IP / НИКУ + ТЕХПОДДЕРЖКА (ЧАСТЬ 1) ===
+(function setupAdvancedBanAndSupport(){
+  if(!st.banInfo) st.banInfo = {};
+  if(!st.tickets) st.tickets = [];
+
+  const banScreen = document.createElement('div');
+  banScreen.id = 'banOverlay';
+  banScreen.style.cssText = 'position:fixed;inset:0;background:#090B10F7;display:none;align-items:center;justify-content:center;z-index:99998;padding:20px;text-align:center';
+  banScreen.innerHTML = `<div style="background:#17212B;border:2px solid #E74C3C;border-radius:20px;padding:24px;max-width:380px;width:100%">
+    <div style="font-size:40px;margin-bottom:8px">🚫</div>
+    <div id="banTitle" style="font-size:16px;font-weight:700;color:#FF4B91;margin-bottom:10px">Доступ ограничен</div>
+    <div id="banMsg" style="font-size:14px;line-height:1.5;color:#FFFFFF;margin-bottom:18px"></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button style="background:#2980B9" onclick="openSupportChat(true)">🆘 Техподдержка</button>
+      <button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Прекратить сессию</button>
+    </div>
+  </div>`;
+  document.body.appendChild(banScreen);
+
+  window.checkMyBan = function(){
+    if(isDev || !curU) { banScreen.style.display = 'none'; return; }
+    const now = Date.now();
+    const ipData = st.banInfo['ip_' + myIp];
+    const uData = st.banInfo['u_' + curU.toLowerCase()];
+
+    if(ipData && ipData.until && now > ipData.until){ delete st.banInfo['ip_' + myIp]; delete st.bIps[myIp]; }
+    if(uData && uData.until && now > uData.until){ delete st.banInfo['u_' + curU.toLowerCase()]; delete st.banned[curU]; }
+
+    const active = (st.bIps[myIp] ? (ipData || {reason:'Нарушение правил', termText:'навсегда', type:'IP'}) : null)
+                || (st.banned[curU] ? (uData || {reason:'Нарушение правил', termText:'навсегда', type:'аккаунту'}) : null);
+
+    if(active){
+      document.getElementById('banTitle').textContent = `Блокировка по ${active.type || 'IP'}`;
+      document.getElementById('banMsg').innerHTML = `Вы были забанены по причине: <b>${active.reason}</b> на <b>${active.termText}</b>`;
+      banScreen.style.display = 'flex';
+    } else {
+      banScreen.style.display = 'none';
+    }
+  };
+
+  let banDraft = { target: '', mode: 'ip', hours: 0, termText: 'навсегда' };
+
+  window.openFastBanMenu = function(preTarget='', preIp=''){
+    if(!isDev) return;
+    const users = Object.keys(st.uIps || {});
+    const userOpts = users.map(u => `<option value="${u}">${u} (IP: ${st.uIps[u]})</option>`).join('');
+    banDraft.target = preIp || preTarget || users.slice(0,1).join('') || '';
+
+    document.getElementById('cBody').innerHTML = `<b>🔨 Быстрое меню банов</b>
+      <div style="font-size:11px;color:var(--sub)">1. Кого баним (ник или IP):</div>
+      ${users.length ? `<select onchange="document.getElementById('fbTarget').value=this.value" style="width:100%;background:var(--in);color:var(--txt);padding:8px;border-radius:10px;border:1px solid var(--brd)"><option value="">-- Выбрать из списка --</option>${userOpts}</select>` : ''}
+      <input id="fbTarget" value="${banDraft.target}" placeholder="Ник или IP-адрес...">
+      <div style="font-size:11px;color:var(--sub)">2. Тип блокировки:</div>
+      <div style="display:flex;gap:6px">
+        <button id="bmIp" style="flex:1;background:#C0392B" onclick="banDraft.mode='ip';this.style.opacity=1;document.getElementById('bmNick').style.opacity=0.5">🚫 По IP</button>
+        <button id="bmNick" style="flex:1;background:#E67E22;opacity:0.5" onclick="banDraft.mode='nick';this.style.opacity=1;document.getElementById('bmIp').style.opacity=0.5">👤 По нику</button>
+      </div>
+      <div style="font-size:11px;color:var(--sub)">3. Срок бана:</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px">
+        <button style="background:var(--in);color:var(--txt);font-size:11px" onclick="setBanTerm(1,'1 час',this)">1 час</button>
+        <button style="background:var(--in);color:var(--txt);font-size:11px" onclick="setBanTerm(24,'1 день',this)">1 день</button>
+        <button style="background:var(--in);color:var(--txt);font-size:11px" onclick="setBanTerm(168,'7 дней',this)">7 дней</button>
+        <button style="background:var(--in);color:var(--txt);font-size:11px" onclick="setBanTerm(720,'30 дней',this)">30 дней</button>
+        <button style="grid-column:span 2;background:#FF4B91;font-size:11px" onclick="setBanTerm(0,'навсегда',this)">♾ Навсегда</button>
+      </div>
+      <div style="font-size:11px;color:var(--sub)">4. Причина бана:</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        ${['Спам / Флуд','Оскорбления','Нарушение правил','Троллинг'].map(r => `<button style="background:var(--in);color:var(--txt);font-size:11px;padding:5px 8px" onclick="document.getElementById('fbReason').value='${r}'">${r}</button>`).join('')}
+      </div>
+      <input id="fbReason" value="Нарушение правил" placeholder="Своя причина...">
+      <button style="background:#922B21;margin-top:4px" onclick="applyFastBan()">🔨 ЗАБАНИТЬ СЕЙЧАС</button>
+      <button style="background:#1F618D" onclick="st.banned={};st.bIps={};st.banInfo={};sync('♻ Все баны сняты');closeM()">♻ Разбанить всех</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+  window.setBanTerm = function(hrs, txt, btn){
+    banDraft.hours = hrs; banDraft.termText = txt;
+    btn.parentElement.querySelectorAll('button').forEach(b => b.style.background = 'var(--in)');
+    btn.style.background = '#FF4B91';
+  };
+
+  window.applyFastBan = function(){
+    const raw = document.getElementById('fbTarget').value.trim();
+    const reason = document.getElementById('fbReason').value.trim() || 'Нарушение правил';
+    if(!raw) return alert('Укажите ник или IP!');
+    const until = banDraft.hours > 0 ? (Date.now() + banDraft.hours * 3600000) : 0;
+
+    if(banDraft.mode === 'ip'){
+      const ip = raw.includes('.') ? raw : (st.uIps && st.uIps[raw]);
+      if(!ip) return alert('IP пользователя ещё не зафиксирован (нужно 1 сообщение от него)');
+      st.bIps[ip] = true;
+      st.banInfo['ip_' + ip] = { reason, until, termText: banDraft.termText, type: 'IP' };
+      sync(`🚫 IP (${ip}) забанен по причине: "${reason}" на ${banDraft.termText}`);
+    } else {
+      st.banned[raw] = true;
+      st.banInfo['u_' + raw.toLowerCase()] = { reason, until, termText: banDraft.termText, type: 'аккаунту' };
+      sync(`🔨 ${raw} забанен по причине: "${reason}" на ${banDraft.termText}`);
+    }
+    closeM();
+  };
+
+  window.openSupportChat = function(fromBan=false){
+    const msgs = (st.tickets || []).filter(t => isDev || t.u === curU);
+    const listHtml = msgs.length
+      ? msgs.map(t => `<div style="background:var(--in);padding:8px;border-radius:10px;font-size:12px;text-align:left">
+          <div style="color:var(--acc);font-weight:700">${t.u} (${t.tm})</div>
+          <div>${t.text}</div>
+          ${t.reply ? `<div style="margin-top:4px;color:#2ECC71"><b>Ответ DEV:</b> ${t.reply}</div>` : ''}
+          ${isDev ? `<button style="margin-top:4px;padding:4px 8px;font-size:11px;background:#27AE60" onclick="replyTicket('${t.id}')">Ответить</button>` : ''}
+        </div>`).join('')
+      : `<div style="font-size:12px;color:var(--sub)">Обращений пока нет. Напишите ниже.</div>`;
+
+    document.getElementById('cBody').innerHTML = `<b>🆘 Техподдержка MyChat</b>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto">${listHtml}</div>
+      <input id="supIn" placeholder="${fromBan ? 'Опишите причину апелляции...' : 'Ваш вопрос в поддержку...'}">
+      <button style="background:#2980B9" onclick="sendSupport()">📨 Отправить в поддержку</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+    document.getElementById('cMod').style.zIndex = '100000';
+  };
+
+  window.sendSupport = function(){
+    const txt = document.getElementById('supIn').value.trim();
+    if(!txt) return;
+    if(!st.tickets) st.tickets = [];
+    const d = new Date();
+    const tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    st.tickets.push({ id: 'tk_' + Date.now(), u: curU || 'Гость', ip: myIp, text: txt.replace(/</g,'&lt;'), tm, reply: '' });
+    sync(`🆘 Обращение в поддержку от ${curU}: "${txt}"`);
+    openSupportChat();
+  };
+
+  window.replyTicket = function(id){
+    const ans = prompt('Ответ пользователю:');
+    if(!ans) return;
+    const tk = (st.tickets || []).find(x => x.id === id);
+    if(tk){ tk.reply = ans.replace(/</g,'&lt;'); sync(`✅ Поддержка ответила ${tk.u}`); openSupportChat(); }
+  };
+
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('fastBanBtn')){
+    const b = document.createElement('button');
+    b.id = 'fastBanBtn';
+    b.style.cssText = 'font-size:11px;background:#E74C3C';
+    b.textContent = '🔨 Быстрый бан (Время + Причина)';
+    b.onclick = () => openFastBanMenu();
+    devSide.insertBefore(b, devSide.children);
+  }
+
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('supSetBtn')){
+      const sb = document.createElement('button');
+      sb.id = 'supSetBtn';
+      sb.style.background = '#2980B9';
+      sb.textContent = isDev ? `🆘 Поддержка (${(st.tickets||[]).length})` : '🆘 Техподдержка';
+      sb.onclick = () => { document.getElementById('sMod').style.display = 'none'; openSupportChat(false); };
+      sBody.insertBefore(sb, sBody.lastElementChild);
+    }
+  };
+
+  const origOnPkt = window.onPkt;
+  window.onPkt = function(m){ origOnPkt(m); if(m && m.cmd === 'ST') checkMyBan(); };
+
+  const origInit = window.init;
+  window.init = function(){ origInit(); checkMyBan(); };
+
+  if(curU) checkMyBan();
+})();
