@@ -1192,4 +1192,66 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     origDoAuth();
   };
 })();
+// === ЧАТ-КОМАНДА ДЛЯ DEV И ADMIN: ./spam <кол-во> <текст> ===
+(function setupAdminSpamCommand(){
+  let spamTimer = null;
+
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    // Экстренная остановка активного спама
+    if(raw.toLowerCase() === './stopspam'){
+      if(inp) inp.value = '';
+      if(spamTimer){ clearInterval(spamTimer); spamTimer = null; alert('⏹ Спам остановлен!'); }
+      return;
+    }
+
+    // Проверка команды ./spam <количество> <текст>
+    const match = raw.match(/^\.\/spam\s+(\d+)\s+(.+)$/i);
+    if(match){
+      const r = role(curU, isDev);
+      if(!isDev && r !== 'ADMIN'){
+        alert('🚫 Команда ./spam доступна только Разработчику [DEV] и Администраторам [ADMIN]!');
+        return;
+      }
+      if(curId === SYS_ID && !isDev){
+        alert('🔒 В системные уведомления спамить нельзя!');
+        return;
+      }
+
+      if(inp) inp.value = '';
+      const count = Math.min(200, Math.max(1, parseInt(match, 10)));
+      const spamText = match.replace(/</g, '&lt;');
+
+      if(spamTimer) clearInterval(spamTimer);
+      let sent = 0;
+
+      spamTimer = setInterval(() => {
+        if(sent >= count){
+          clearInterval(spamTimer);
+          spamTimer = null;
+          return;
+        }
+        sent++;
+        const d = new Date();
+        const tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+        pub({
+          id: Date.now() + '_' + sent + '_' + Math.random().toString(36).slice(2,5),
+          u: curU,
+          ip: myIp,
+          d: isDev,
+          a: curAva,
+          text: spamText,
+          tm: tm
+        }, false);
+      }, 60);
+
+      return;
+    }
+
+    origSend(ex);
+  };
+})();
 </script></body></html>
