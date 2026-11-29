@@ -46,6 +46,7 @@ class MainActivity : AppCompatActivity() {
                 domStorageEnabled = true
                 databaseEnabled = true
                 allowFileAccess = true
+                allowUniversalAccessFromFileURLs = true
                 mediaPlaybackRequiresUserGesture = false
             }
             webChromeClient = object : WebChromeClient() {
@@ -61,7 +62,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(webView)
-        webView.loadUrl("https://github.io")
+        webView.loadUrl("file:///android_asset/index.html")
     }
 
     override fun onResume() { super.onResume(); ChatPushService.isAppForeground = true }
