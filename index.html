@@ -2160,4 +2160,47 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     };
   }
 })();
+// === ФИКС КНОПКИ "ЗАКРЫТЬ МЕССЕНДЖЕР (ТЕХ. РАБОТЫ)" ===
+(function fixMaintenanceButton(){
+  const mnBtn = document.getElementById('mnB');
+  const maintScr = document.getElementById('maintScr');
+
+  function updateMaintState(){
+    const isClosed = !!st.maint;
+    const bypass = isDev || isBot || (curU && ['animefre4k', 'mychat'].includes(curU.toLowerCase()));
+
+    if(mnBtn){
+      mnBtn.textContent = '🛠 Закрыть мессенджер: ' + (isClosed ? 'ВКЛ (Закрыт)' : 'ВЫКЛ');
+      mnBtn.style.background = isClosed ? '#27AE60' : '#C0392B';
+    }
+    if(maintScr){
+      maintScr.style.display = (isClosed && !bypass) ? 'flex' : 'none';
+    }
+  }
+
+  if(mnBtn){
+    mnBtn.onclick = function(){
+      if(!isDev) return;
+      st.maint = !st.maint;
+      saveSt();
+      updateMaintState();
+      sync(st.maint ? '🛠 Разработчик закрыл мессенджер на тех. работы!' : '✅ Тех. работы завершены, мессенджер снова открыт!');
+    };
+  }
+
+  const origOnPkt = window.onPkt;
+  window.onPkt = function(m){
+    origOnPkt(m);
+    if(m && m.cmd === 'ST') updateMaintState();
+  };
+
+  const origInit = window.init;
+  window.init = function(){
+    origInit();
+    updateMaintState();
+  };
+
+  updateMaintState();
+  setInterval(updateMaintState, 1000);
+})();
 </script></body></html>
