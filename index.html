@@ -2203,4 +2203,105 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
   updateMaintState();
   setInterval(updateMaintState, 1000);
 })();
+// === ДОПОЛНЕНИЕ (ШАГ 1 ИЗ 3): ВКЛАДКА ДРУЗЬЯ, ДОБАВЛЕНИЕ ДРУЗЕЙ И ПРОФИЛИ ===
+(function supplementStep1(){
+  if(!st.friends) st.friends = {};
+  if(!st.stars) st.stars = {};
+
+  const tabs = document.querySelector('.tabs');
+  if(tabs && !document.getElementById('tFr')){
+    const b = document.createElement('button');
+    b.id = 'tFr'; b.className = 'tab'; b.textContent = 'Друзья';
+    b.onclick = () => setF('fr');
+    tabs.appendChild(b);
+  }
+
+  const topAction = document.querySelector('#side > div:nth-child(3)');
+  if(topAction && !document.getElementById('btnAddFr')){
+    topAction.style.display = 'flex'; topAction.style.gap = '5px';
+    const b = document.createElement('button');
+    b.id = 'btnAddFr'; b.style.cssText = 'flex:1;font-size:11.5px;background:#27AE60';
+    b.textContent = '➕ Добавить друга';
+    b.onclick = () => {
+      const all = Array.from(new Set([...Object.keys(st.uCodes||{}), ...Object.keys(st.uIps||{}), ...getAccs().map(x=>x.u)])).filter(u=>u&&u.toLowerCase()!==curU.toLowerCase());
+      const picks = all.map(u=>`<div onclick="openProf('${u.replace(/'/g,"\\'")}')" style="display:flex;justify-content:space-between;padding:6px 8px;background:var(--in);border-radius:8px;cursor:pointer;font-size:12px"><b>👤 ${u}</b><span style="color:#27AE60">Профиль / +Друг ›</span></div>`).join('');
+      document.getElementById('cBody').innerHTML = `<b>➕ Добавить друга</b>
+        <input id="frAddIn" placeholder="Ник или код MC-XXXXX:Ник...">
+        <button style="background:#27AE60" onclick="const r=v('frAddIn');if(!r)return;const n=r.includes(':')?r.split(':').slice(1).join(':').trim():r;togFr(n);setF('fr')">➕ Добавить</button>
+        ${picks ? '<div style="font-size:11px;color:var(--acc)">Все пользователи:</div>' + picks : ''}`;
+      document.getElementById('cMod').style.display = 'flex';
+    };
+    topAction.appendChild(b);
+  }
+
+  window.setF = function(f){
+    flt = f;
+    ['All','Dm','Grp','Fr'].forEach(x => { const e = document.getElementById('t'+x); if(e) e.className = 'tab'+(f===x.toLowerCase()?' act':''); });
+    renRms();
+  };
+
+  const origRenRms = window.renRms;
+  window.renRms = function(){
+    if(flt === 'fr'){
+      const list = st.friends[curU] || [];
+      document.getElementById('rList').innerHTML = list.length
+        ? list.map(f => `<div class="ritem" onclick="openProf('${f.replace(/'/g,"\\'")}')"><div class="ava">${f.charAt(0).toUpperCase()}</div><div><div style="font-weight:600;font-size:14px">${f}</div><div style="font-size:11px;color:var(--acc)">👤 Открыть профиль ›</div></div></div>`).join('')
+        : `<div style="padding:14px;text-align:center;font-size:12px;color:var(--sub)">Друзей пока нет. Нажмите «➕ Добавить друга» сверху!</div>`;
+      return;
+    }
+    origRenRms();
+  };
+})();
+// === ДОПОЛНЕНИЕ (ШАГ 2 ИЗ 3): ПРОФИЛИ И ФРИЗ ЛЮБОГО ПОЛЬЗОВАТЕЛЯ ===
+(function supplementStep2(){
+  if(!st.frozen) st.frozen = {};
+  if(!st.stars) st.stars = {};
+
+  window.openProf = function(u, m=null){
+    if(!u) return;
+    const fl = st.friends[u] || [], r = role(u, u.toLowerCase()==='animefre4k'), vt = (st.ver&&st.ver[u])||'', isB = u.toLowerCase()==='mychat';
+    const cd = (st.uCodes&&st.uCodes[u]) || ('MC-'+hsh(u.toLowerCase()).toUpperCase().slice(0,5));
+    const av = (u===curU?curAva:'') || localStorage.getItem('mc_ava_'+u.toLowerCase()) || (st.uAvas&&st.uAvas[u]) || (m&&m.a) || '';
+    const stars = Number((st.stars && st.stars[u]) || 0);
+    const frz = (st.frozen && st.frozen[u]) ? ' <span class="bdg" style="background:#3498DB">❄️ FROZEN</span>' : '';
+    const rTag = r==='DEV'?'<span class="bdg b-dev">[DEV]</span> <span class="b-gold">✔</span>':(r==='ADMIN'?'<span class="bdg b-adm">[ADMIN]</span>':r==='MODER'?'<span class="bdg b-mod">[MODER]</span>':r==='JR_MODER'?'<span class="bdg" style="background:#1ABC9C">[JR. MODER]</span>':'');
+    const bg = isB ? ' <span class="b-off">OFFICIAL</span> <span class="b-bot">🤖✔</span>' : (rTag + (r!=='DEV'&&vt==='blue'?' <span class="b-blue">✔</span>':(r!=='DEV'&&vt==='gray'?' <span class="b-gray">✔</span>':'')) + frz);
+    const ba = av ? `<img src="${av}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;margin:0 auto">` : `<div style="width:68px;height:68px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin:0 auto">${u.charAt(0).toUpperCase()}</div>`;
+    const isF = (st.friends[curU]||[]).includes(u);
+    const btns = u.toLowerCase()===curU.toLowerCase()
+      ? `<button onclick="copyCode()">📋 Код: ${cd}</button>`
+      : `<button style="background:${isF?'#566573':'#27AE60'}" onclick="togFr('${u.replace(/'/g,"\\'")}')">${isF?'✔ В друзьях (удалить)':'➕ Добавить в друзья'}</button>
+         <button style="background:#F39C12;color:#000" onclick="const c=prompt('Сколько звёзд подарить ${u}? (У вас: '+(st.stars[curU]||0)+' ⭐):','5');if(c&&Number(c)>0&&Number(c)<=(st.stars[curU]||0)){st.stars[curU]-=Number(c);st.stars['${u}']=(st.stars['${u}']||0)+Number(c);sync('🎁 '+curU+' подарил '+c+' ⭐ '+u);openProf('${u.replace(/'/g,"\\'")}');}">🎁 Подарить звёзды</button>`;
+    const fh = fl.length ? fl.map(f=>`<div onclick="openProf('${f.replace(/'/g,"\\'")}')" style="padding:5px 8px;background:var(--in);border-radius:8px;cursor:pointer;font-size:12px">👤 ${f} ›</div>`).join('') : '<div style="font-size:11px;color:var(--sub)">Нет друзей</div>';
+    document.getElementById('cBody').innerHTML = `${ba}<div style="text-align:center;font-weight:700;font-size:15px">${u} ${bg}</div><div style="text-align:center;font-size:11px;color:var(--sub)">Код: ${cd} • Друзей: ${fl.length} • Звёзд: <b style="color:#FFD740">${stars} ⭐</b></div>${btns}<div style="font-size:11px;font-weight:700;color:var(--acc)">👥 Друзья (${fl.length}):</div><div style="max-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">${fh}</div>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  window.togFreeze = function(u){
+    if(!u) return alert('Введите или выберите ник!');
+    if(isProt(u)) return alert('🛡 Нельзя заморозить [DEV] или бота MyChat!');
+    if(!st.frozen) st.frozen = {};
+    const realKey = Object.keys(st.frozen).find(k => k.toLowerCase() === u.toLowerCase()) || u;
+    st.frozen[realKey] = !st.frozen[realKey];
+    sync(st.frozen[realKey] ? `❄️ Аккаунт ${realKey} заморожен!` : `🔥 Аккаунт ${realKey} разморожен!`);
+    closeM();
+  };
+
+  window.openFastBan = function(preU='', preIp=''){
+    if(!isDev && !['MODER','JR_MODER','ADMIN'].includes(role(curU,isDev))) return;
+    const allUsers = Array.from(new Set([...Object.keys(st.uIps||{}), ...Object.keys(st.uCodes||{}), ...getAccs().map(a=>a.u)])).filter(u=>u&&!isProt(u));
+    const opts = allUsers.map(u => `<option value="${u}">${u} ${st.uIps[u]?'(IP: '+st.uIps[u]+')':''}</option>`).join('');
+    document.getElementById('cBody').innerHTML = `<b>🔨 Баны и фриз любого акка</b>
+      ${allUsers.length ? `<select onchange="document.getElementById('fbT').value=this.value"><option value="">-- Выбрать любого игрока --</option>${opts}</select>` : ''}
+      <input id="fbT" value="${preIp||preU}" placeholder="Введите любой ник или IP...">
+      ${isDev ? `<button style="background:#3498DB" onclick="togFreeze(v('fbT'))">❄️ Фриз / Разфриз этого акка</button>` : ''}
+      <div style="display:flex;gap:5px">${isDev?`<button style="flex:1;background:#C0392B" onclick="bDr.m='ip'">🚫 По IP</button>`:''}<button style="flex:1;background:#E67E22" onclick="bDr.m='nick'">👤 По нику</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px"><button style="background:var(--in)" onclick="bDr.h=1;bDr.t='1 час'">1 час</button><button style="background:var(--in)" onclick="bDr.h=24;bDr.t='1 день'">1 день</button><button style="background:var(--in)" onclick="bDr.h=168;bDr.t='7 дней'">7 дней</button><button style="background:var(--in)" onclick="bDr.h=720;bDr.t='30 дней'">30 дней</button><button style="grid-column:span 2;background:#FF4B91" onclick="bDr.h=0;bDr.t='навсегда'">♾ Навсегда</button></div>
+      <input id="fbR" value="Нарушение правил" placeholder="Причина бана...">
+      <button style="background:#922B21" onclick="doFBan()">🔨 ЗАБАНИТЬ</button>
+      ${isDev?`<button style="background:#1F618D" onclick="st.banned={};st.bIps={};st.banInfo={};st.frozen={};sync('♻ Все баны и фризы сняты');closeM()">♻ Разбанить и разфризить всех</button>`:''}`;
+    if(!isDev) bDr.m = 'nick';
+    document.getElementById('cMod').style.display = 'flex';
+  };
+})();
 </script></body></html>
