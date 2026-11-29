@@ -970,4 +970,97 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     devSide.insertBefore(fb, devSide.children);
   }
 })();
+// === ЛОКАЛЬНЫЙ ИИ-ИНТЕЛЛЕКТ БОТА MYCHAT (КОМАНДЫ, МИНИ-ИГРЫ И ОБЩЕНИЕ) ===
+(function setupLocalBotAI(){
+  const JOKES = [
+    'Программист ставит на тумбочку два стакана: один с водой — если захочет пить, второй пустой — если не захочет.',
+    '— Сколько программистов нужно, чтобы вкрутить лампочку? — Ни одного, это аппаратная проблема!',
+    'В чате MyChat всё спокойно: скамеры забанены, Сьюзи жуёт мел, а MyChat Guard на посту.',
+    'Баг — это не ошибка, а недокументированная фича разработчика [DEV]!'
+  ];
+  const BALL_ANSWERS = [
+    '🎱 Бесспорно, да!', '🎱 Вероятнее всего — да.', '🎱 Звёзды говорят «Нет».',
+    '🎱 Даже не думай об этом.', '🎱 Спроси чуть позже, пока не ясно.', '🎱 Шансы 50 на 50!'
+  ];
+
+  function generateBotReply(rawText, sender){
+    const q = rawText.replace(/@mychat|!бот/gi, '').trim().toLowerCase();
+
+    if(!q || q === 'привет' || q === 'ку' || q === 'здравствуй' || q === 'хай'){
+      return `Привет, ${sender}! Я локальный ИИ-помощник MyChat. Напиши «@MyChat помощь», чтобы узнать мои команды!`;
+    }
+    if(q.includes('помощ') || q.includes('команд') || q === 'help'){
+      return '📋 Мои команды:\n• @MyChat кубик — бросить кубик (1-6)\n• @MyChat монетка — орёл или решка\n• @MyChat шар [вопрос] — шар предсказаний\n• @MyChat шутка — случайная шутка\n• Также я отвечаю на вопросы про галочки, модерацию и друзей!';
+    }
+    if(q.includes('кубик') || q.includes('dice')){
+      const n = Math.floor(Math.random() * 6) + 1;
+      return `🎲 ${sender} бросает кубик... Выпало число: ${n}!`;
+    }
+    if(q.includes('монет') || q.includes('орел') || q.includes('орёл') || q.includes('решк')){
+      const side = Math.random() < 0.5 ? '🦅 Орёл' : '🪙 Решка';
+      return `🪙 Подбрасываю монетку для ${sender}... Выпало: ${side}!`;
+    }
+    if(q.startsWith('шар') || q.includes('предскаж')){
+      const ans = BALL_ANSWERS[Math.floor(Math.random() * BALL_ANSWERS.length)];
+      return `${ans} (${sender})`;
+    }
+    if(q.includes('рулетк')){
+      const bang = Math.floor(Math.random() * 6) === 0;
+      return bang ? `💥 БАХ! ${sender} не повезло в рулетке (хорошо, что патрон холостой)!` : `🔫 *Щёлк!* ${sender} сегодня везунчик!`;
+    }
+    if(q.includes('шутк') || q.includes('анекдот') || q.includes('рассмеши')){
+      return '😂 ' + JOKES[Math.floor(Math.random() * JOKES.length)];
+    }
+    if(q.includes('галочк') || q.includes('вериф')){
+      return '✔ В MyChat есть 3 уровня галочек: ⚪ Серая (базовая), 🔵 Синяя (подтверждённая) и 🟡 Золотая [DEV] у разработчика. Выдать их может администрация!';
+    }
+    if(q.includes('модер') || q.includes('стать')){
+      return '🛡 Хочешь стать Младшим модератором? Зайди в «⚙ Настройки → 🛡 Стать модератором» и пройди мой опрос из 4 вопросов!';
+    }
+    if(q.includes('друг') || q.includes('код')){
+      return '👥 Нажми на аватарку любого игрока в чате, чтобы открыть его профиль и добавить в друзья, или скопируй свой код MC-... вверху слева!';
+    }
+    if(q.includes('кто тебя создал') || q.includes('разраб') || q.includes('автор')){
+      return '👑 Меня создал главный разработчик MyChat — [DEV] animefre4k!';
+    }
+    if(q.includes('как дела') || q.includes('что делаешь')){
+      return '🤖 Охраняю чаты от скама и казино вместе с MyChat Guard! А у тебя как дела?';
+    }
+    if(q.includes('дельт') || q.includes('андертейл') || q.includes('крис') || q.includes('чара')){
+      return '❤️ Решимость и Справедливость всегда в моде! Но в чате главное — не есть мел на глазах у модераторов.';
+    }
+    return `🤖 Я услышал тебя, ${sender}! Пока я локальный бот — напиши «@MyChat помощь», чтобы увидеть все мои команды и игры.`;
+  }
+
+  // Публикация ответа от имени официального бота MyChat в текущий чат
+  function postBotReplyToChat(replyText){
+    const d = new Date();
+    const pkt = {
+      id: 'ai_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+      u: BOT_U,
+      ip: 'BOT_AI',
+      d: false,
+      a: getSavedAva ? getSavedAva(BOT_U) : '',
+      text: replyText.replace(/</g, '&lt;').replace(/\n/g, '<br>'),
+      tm: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+    };
+    pub(pkt, false);
+  }
+
+  // Перехват отправки сообщения: если упомянули @MyChat или !бот — бот отвечает через 0.6 сек
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+    origSend(ex);
+
+    if(raw && !isBot && curId !== SYS_ID && (/@mychat\b/i.test(raw) || /^!бот\b/i.test(raw))){
+      const senderName = curU;
+      setTimeout(() => {
+        const answer = generateBotReply(raw, senderName);
+        postBotReplyToChat(answer);
+      }, 600);
+    }
+  };
+})();
 </script></body></html>
