@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MyChat • Telegram Web Style</title>
+<title>MyChat • TG & Discord Edition</title>
 <script src="https://unpkg.com"></script>
-<script src="dev_auth.js?v=7"></script>
+<script src="dev_auth.js?v=8"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0E1621;--side:#17212B;--top:#17212B;--in:#242F3D;--msg:#182533;--me:#2B5278;--acc:#5288C1;--txt:#FFFFFF;--sub:#7F91A4;--brd:#0B1118;--fsize:14px}
 body.light{--bg:#E7EBF0;--side:#FFFFFF;--top:#FFFFFF;--in:#F1F3F5;--msg:#FFFFFF;--me:#EFFDDE;--acc:#3390EC;--txt:#000000;--sub:#707579;--brd:#DFE1E5}
+body.discord{--bg:#313338;--side:#2B2D31;--top:#313338;--in:#383A40;--msg:#2B2D31;--me:#383A40;--acc:#5865F2;--txt:#F2F3F5;--sub:#949BA4;--brd:#1E1F22}
 body.hacker{--bg:#020503;--side:#040A06;--top:#040A06;--in:#07140B;--msg:#051108;--me:#0A2611;--acc:#00FF41;--txt:#00FF41;--sub:#008F11;--brd:#004D0A;font-family:'Menlo',monospace}
 body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;height:100vh;display:flex;overflow:hidden}
 .auth{position:fixed;inset:0;background:#0E1621;display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
@@ -21,10 +22,12 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
 .tab{flex:1;background:transparent;color:var(--sub);padding:7px 4px;border-radius:8px 8px 0 0;font-size:12px}
 .tab.act{color:var(--acc);border-bottom:2px solid var(--acc);background:var(--in)}
 .ava{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;object-fit:cover;flex-shrink:0}
-.ava-sm{width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;object-fit:cover;flex-shrink:0}
+.ava-sm{width:32px;height:32px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;object-fit:cover;flex-shrink:0}
 .rooms{flex:1;overflow-y:auto;padding:6px}
 .room-item{padding:10px 12px;border-radius:12px;cursor:pointer;display:flex;gap:10px;align-items:center;margin-bottom:2px}
 .room-item:hover,.room-item.act{background:var(--me)}
+body.discord .room-item{border-radius:6px;padding:8px 10px}
+body.discord .ava{border-radius:12px}
 .main{flex:1;display:flex;flex-direction:column;min-width:0;background-size:cover;background-position:center}
 .top{background:var(--top);padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--brd)}
 .menu-btn{display:none;background:transparent;color:var(--txt);font-size:20px;padding:2px 6px}
@@ -34,6 +37,9 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
 .mrow.me{align-self:flex-end;flex-direction:row-reverse}
 .msg{background:var(--msg);padding:8px 12px;border-radius:16px;border-bottom-left-radius:4px;box-shadow:0 1px 2px #0003;cursor:pointer;font-size:var(--fsize);line-height:1.4}
 .mrow.me .msg{background:var(--me);border-bottom-left-radius:16px;border-bottom-right-radius:4px}
+body.discord .mrow,body.discord .mrow.me{max-width:100%;width:100%;align-self:stretch;flex-direction:row;align-items:flex-start}
+body.discord .msg,body.discord .mrow.me .msg{background:transparent;box-shadow:none;padding:2px 4px;border-radius:4px;flex:1}
+body.discord .mrow:hover{background:#2B2D3188;border-radius:8px}
 .msg.sys{align-self:center;background:#242F3D;color:#FFD740;font-size:12.5px;text-align:center;max-width:90%;border-radius:12px}
 .meta{font-size:11.5px;color:var(--acc);font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .bdg{font-size:9.5px;padding:1px 5px;border-radius:5px;color:#fff}
@@ -117,7 +123,7 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
     <button id="recBtn" onclick="toggleCircle()" style="background:var(--in);color:var(--txt)" title="Записать кружочек">🎥</button>
     <button onclick="send()">➤</button>
   </div>
-  <div class="foot" onclick="openSettings()">Для разработчиков • MyChat TG Engine</div>
+  <div class="foot" onclick="openSettings()">Для разработчиков • MyChat TG &amp; Discord Engine</div>
 </div>
 
 <div id="ctxModal" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="ctxBody"></div></div>
@@ -132,7 +138,7 @@ let rooms = JSON.parse(localStorage.getItem('mc_rooms_v2') || '[{"id":"grp_gener
 fetch('https://ipify.org').then(r=>r.json()).then(d=>{ if(d && d.ip) myIp=d.ip; }).catch(()=>{});
 
 function setCookie(n, v, d=365){ document.cookie=`${n}=${encodeURIComponent(v)};expires=${new Date(Date.now()+d*864e5).toUTCString()};path=/;SameSite=Lax`; localStorage.setItem(n,v); }
-function getCookie(n){ const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m.at(1)):localStorage.getItem(n); }
+function getCookie(n){ const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m.slice(1).join('')):localStorage.getItem(n); }
 function delCookie(n){ document.cookie=`${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`; localStorage.removeItem(n); }
 if(!getCookie('mc_cookie_ok')) document.getElementById('cookieBar').style.display='flex';
 function acceptCookies(){ setCookie('mc_cookie_ok','1'); document.getElementById('cookieBar').style.display='none'; }
@@ -165,7 +171,7 @@ function doAuth(){
 function googleAuth(){
   const gMail = prompt('Введите ваш Google Email (например, player@gmail.com):');
   if(!gMail || !gMail.includes('@')) return;
-  const nick = gMail.split('@').at(0);
+  const nick = gMail.split('@').shift();
   if(nick.toLowerCase() === 'animefre4k') return alert('Для входа разработчика используйте стандартную форму!');
   curU = nick; curMail = gMail.trim(); isDev = false;
   if(getCookie('mc_theme')==='hacker') setTheme('dark');
@@ -199,7 +205,7 @@ function renderMyAva(){
 
 function setTheme(t){
   if(t==='hacker' && !isDev) return alert('Хакерская тема доступна только разработчикам!');
-  document.body.className = t==='light' ? 'light' : (t==='hacker' ? 'hacker' : '');
+  document.body.className = t==='light' ? 'light' : (t==='discord' ? 'discord' : (t==='hacker' ? 'hacker' : ''));
   setCookie('mc_theme', t);
 }
 
@@ -232,7 +238,7 @@ function renderRooms(){
 
 function openNewChatModal(){
   document.getElementById('ctxBody').innerHTML = `<b>💬 Создать чат или добавить друга</b>
-    <div style="font-size:11.5px;color:var(--sub)">1. Личный чат по коду друга (например, MC-A1B2C:Ник или просто ник)</div>
+    <div style="font-size:11.5px;color:var(--sub)">1. Личный чат по коду друга (например, MC-A1B2C:Ник или ник)</div>
     <input id="dmIn" placeholder="Код друга или ник...">
     <button onclick="startDmChat()">👤 Открыть личный чат (ЛС)</button>
     <div style="font-size:11.5px;color:var(--sub);margin-top:6px">2. Новая облачная группа</div>
@@ -244,7 +250,7 @@ function openNewChatModal(){
 function startDmChat(){
   const raw = document.getElementById('dmIn').value.trim();
   if(!raw) return;
-  const targetNick = raw.includes(':') ? raw.split(':').at(1).trim() : raw;
+  const targetNick = raw.includes(':') ? raw.split(':').slice(1).join(':').trim() : raw;
   if(!targetNick) return;
   const pair = [curU.toLowerCase(), targetNick.toLowerCase()].sort().join('_');
   const dmId = 'dm_' + hash(pair);
@@ -287,7 +293,7 @@ function connectCloud(){
     return;
   }
   st.textContent = '🟢 в сети' + (state.owner ? ' • 👑 ' + state.owner : '');
-  const url = BROKERS.at(brokerIdx % BROKERS.length);
+  const url = BROKERS.slice(brokerIdx % BROKERS.length).shift();
   client = mqtt.connect(url, {clientId: 'mc_' + Math.random().toString(36).slice(2,10), clean: true, connectTimeout: 4000});
   const msgTopic = 'mychat/v4/msg/' + curRoomId;
   const stateTopic = 'mychat/v4/state/' + curRoomId;
@@ -322,7 +328,6 @@ function handlePacket(m){
   }
   renderMsg(m);
 }
-
 function renderMsg(m){
   if(!m.id || seen.has(m.id)) return; seen.add(m.id);
   if(m.user && m.ip) state.userIps[m.user] = m.ip;
@@ -350,6 +355,7 @@ function renderMsg(m){
   const arr = JSON.parse(localStorage.getItem('mc_h_'+curRoomId)||'[]');
   if(!arr.some(x=>x.id===m.id)){ arr.push(m); localStorage.setItem('mc_h_'+curRoomId, JSON.stringify(arr.slice(-120))); }
 }
+
 function send(extra={}){
   if(!isDev && state.bannedIps[myIp]) return alert(`Ваш IP (${myIp}) заблокирован разработчиком!`);
   if(!isDev && state.banned[curU]) return alert('Вы забанены в этом чате');
@@ -373,7 +379,6 @@ function changeNick(){
   const old = curU; curU = n.trim(); setCookie('mc_nick_ts', String(Date.now()));
   saveSess(); initApp(); pub({id:'s_'+Date.now(), sys:true, text:`${old} сменил ник на ${curU}`});
 }
-
 function sendImg(inp){ const f=inp.files.item(0); if(!f)return; const r=new FileReader(); r.onload=()=>send({img:r.result}); r.readAsDataURL(f); }
 function uploadAvatar(inp){ const f=inp.files.item(0); if(!f)return; const r=new FileReader(); r.onload=e=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=96; c.height=96; c.getContext('2d').drawImage(img,0,0,96,96); curAva=c.toDataURL('image/jpeg',0.75); saveSess(); renderMyAva(); openSettings(); }; img.src=e.target.result; }; r.readAsDataURL(f); }
 
@@ -408,6 +413,7 @@ function openMsgMenu(m){
   }
   b.innerHTML = html; document.getElementById('ctxModal').style.display='flex';
 }
+
 function openDevManager(){
   if(!isDev) return;
   document.getElementById('ctxBody').innerHTML = `<b>⚡ Панель Разработчика [DEV]</b>
@@ -470,9 +476,10 @@ function openSettings(){
     <button onclick="changeNick()">✏️ Сменить ник (раз в 24 часа)</button>
     <button onclick="document.getElementById('avaIn').click()">🖼 Загрузить / сменить аватарку</button>
     <button onclick="let m=prompt('Введите вашу почту:',curMail);if(m!==null){curMail=m.trim();saveSess();openSettings();}">📧 Указать / изменить почту</button>
-    <div style="font-size:11px;color:var(--sub);margin-top:4px">ОФОРМЛЕНИЕ И ШРИФТ</div>
-    <button onclick="setTheme('dark')">🌙 Тёмная тема Telegram</button>
-    <button onclick="setTheme('light')">☀️ Светлая тема Telegram</button>
+    <div style="font-size:11px;color:var(--sub);margin-top:4px">СТИЛЬ ИНТЕРФЕЙСА (ТЕМЫ)</div>
+    <button onclick="setTheme('dark')">✈️ Как в Telegram (Тёмная)</button>
+    <button onclick="setTheme('light')">☀️ Как в Telegram (Светлая)</button>
+    <button style="background:#5865F2" onclick="setTheme('discord')">🎮 Как в Discord (Тёмная)</button>
     ${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTheme(\'hacker\')">👾 Хакерская тема [DEV]</button>':''}
     <div style="display:flex;gap:6px">
       <button style="flex:1" onclick="setCookie('mc_wp','none');applyPrefs()">Фон: Стандарт</button>
@@ -494,4 +501,3 @@ try {
   const s = JSON.parse(getCookie('mc_sess')||'null');
   if(s && s.u){ curU=s.u; curMail=s.mail||''; curAva=s.ava||''; isDev=(s.u.toLowerCase()==='animefre4k' || !!s.isDev); initApp(); }
 } catch(e){}
-</script></body></html>
