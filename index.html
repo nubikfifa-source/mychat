@@ -759,4 +759,55 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     swRoom(curId, curTit);
   }
 })();
+// === ВЫХОД ИЗ ДРУГИХ АККАУНТОВ В ОКНЕ МУЛЬТИАККАУНТА ===
+(function setupLogoutOtherAccounts(){
+  window.removeSavedAcc = function(targetU){
+    if(!targetU) return;
+    if(targetU.toLowerCase() === curU.toLowerCase()){
+      if(confirm(`Выйти из текущего аккаунта ${curU}?`)){
+        const rest = getAccs().filter(x => x.u.toLowerCase() !== targetU.toLowerCase());
+        setC('mc_accs', JSON.stringify(rest), 365);
+        delC('mc_s');
+        location.reload();
+      }
+      return;
+    }
+    const rest = getAccs().filter(x => x.u.toLowerCase() !== targetU.toLowerCase());
+    setC('mc_accs', JSON.stringify(rest), 365);
+    openAccSw();
+  };
+
+  window.logoutAllOthers = function(){
+    const onlyMe = getAccs().filter(x => x.u.toLowerCase() === curU.toLowerCase());
+    setC('mc_accs', JSON.stringify(onlyMe), 365);
+    openAccSw();
+  };
+
+  window.openAccSw = function(){
+    const list = getAccs();
+    const rows = list.map(a => {
+      const isAct = a.u.toLowerCase() === curU.toLowerCase();
+      const safeU = a.u.replace(/'/g, "\\'");
+      const av = a.a ? `<img src="${a.a}" class="avasm">` : `<div class="avasm">${a.u.charAt(0).toUpperCase()}</div>`;
+      return `<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:${isAct?'var(--me)':'var(--in)'};border-radius:10px">
+        <div onclick="swAcc('${safeU}')" style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;min-width:0">
+          ${av}
+          <b style="flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis">${a.u}</b>
+          <span style="font-size:11px;color:var(--acc)">${isAct ? '✔ Активен' : 'Войти ›'}</span>
+        </div>
+        <button onclick="event.stopPropagation();removeSavedAcc('${safeU}')" title="Выйти из аккаунта ${a.u}" style="background:#922B21;padding:4px 8px;font-size:11px;border-radius:8px">✕</button>
+      </div>`;
+    }).join('');
+
+    const clearOthersBtn = list.length > 1
+      ? `<button style="background:#566573;font-size:12px" onclick="logoutAllOthers()">🚪 Выйти со всех других аккаунтов (${list.length - 1})</button>`
+      : '';
+
+    document.getElementById('cBody').innerHTML = `<b>🔄 Аккаунты (${list.length})</b>
+      <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>
+      <button style="background:#27AE60" onclick="closeM();document.getElementById('lNick').value='';document.getElementById('lPass').value='';document.getElementById('authScreen').style.display='flex'">➕ Добавить аккаунт</button>
+      ${clearOthersBtn}`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+})();
 </script></body></html>
