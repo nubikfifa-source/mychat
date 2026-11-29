@@ -9,10 +9,14 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.util.Base64
 import android.webkit.*
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
@@ -49,12 +53,26 @@ class MainActivity : AppCompatActivity() {
                 allowUniversalAccessFromFileURLs = true
                 mediaPlaybackRequiresUserGesture = false
             }
+            setDownloadListener { url, _, _, _, _ ->
+                if (url.startsWith("data:")) {
+                    try {
+                        val b64 = url.substringAfter(",")
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                        val file = File(dir, "mychat_backup_${System.currentTimeMillis() / 1000}.json")
+                        file.writeBytes(bytes)
+                        Toast.makeText(this@MainActivity, "Бэкап сохранён в Загрузки:\n${file.name}", Toast.LENGTH_LONG).show()
+                    } catch (e: Throwable) {
+                        Toast.makeText(this@MainActivity, "Ошибка сохранения: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
             webChromeClient = object : WebChromeClient() {
                 override fun onPermissionRequest(request: PermissionRequest) { request.grant(request.resources) }
                 override fun onShowFileChooser(vw: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
                     fileCallback?.onReceiveValue(null); fileCallback = cb
-                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
-                    startActivityForResult(Intent.createChooser(i, "Выбор фото"), 200)
+                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+                    startActivityForResult(Intent.createChooser(i, "Выбор файла"), 200)
                     return true
                 }
             }
