@@ -1254,4 +1254,910 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     origSend(ex);
   };
 })();
+// === СЕКРЕТНЫЕ СООБЩЕНИЯ (ВИДЯТ ТОЛЬКО ЛЮДИ ВЫШЕ АДМИНА — [DEV]) ===
+(function setupSecretDevMessages(){
+  const canSeeSecret = () => {
+    const r = role(curU, isDev);
+    return isDev || r === 'DEV';
+  };
+
+  // Добавляем кнопку отправки секретного сообщения в панель ввода для [DEV]
+  const bar = document.querySelector('.bar');
+  if(bar && !document.getElementById('secMsgBtn')){
+    const sBtn = document.createElement('button');
+    sBtn.id = 'secMsgBtn';
+    sBtn.title = 'Отправить секретное сообщение (видят только выше Админа)';
+    sBtn.style.cssText = 'background:#6C3483;color:#FFD700;display:none';
+    sBtn.textContent = '🔒';
+    sBtn.onclick = () => {
+      if(!canSeeSecret()) return alert('Доступно только ролям выше Админа!');
+      const txt = prompt('Введите секретное сообщение (увидят только [DEV]):');
+      if(txt && txt.trim()) sendSecretMessage(txt.trim());
+    };
+    bar.insertBefore(sBtn, bar.lastElementChild);
+  }
+
+  window.sendSecretMessage = function(rawText){
+    if(!canSeeSecret()){
+      alert('🚫 Отправлять и читать секретные сообщения могут только люди выше Админа ([DEV])!');
+      return;
+    }
+    const d = new Date();
+    const tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    pub({
+      id: 'sec_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+      u: curU,
+      ip: myIp,
+      d: isDev,
+      a: curAva,
+      isSecret: true,
+      text: rawText.replace(/</g, '&lt;'),
+      tm: tm
+    }, false);
+  };
+
+  // Перехват команды ./secret <текст> при отправке
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    if(/^\/?\.?\/?secret\s+/i.test(raw) || raw.toLowerCase().startsWith('./secret ')){
+      const secretBody = raw.replace(/^\.\/secret\s+/i, '').trim();
+      if(inp) inp.value = '';
+      if(!secretBody) return;
+      sendSecretMessage(secretBody);
+      return;
+    }
+    origSend(ex);
+  };
+
+  // Фильтрация при отрисовке: если пользователь НЕ выше админа — полностью скрываем сообщение
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    if(m && m.isSecret){
+      if(!canSeeSecret()){
+        // Удаляем из локальной истории на всякий случай, если туда попало
+        const arr = JSON.parse(localStorage.getItem('mc_h_' + curId) || '[]').filter(x => x.id !== m.id);
+        localStorage.setItem('mc_h_' + curId, JSON.stringify(arr));
+        return;
+      }
+      origRenMsg(m);
+      const row = document.getElementById('m_' + m.id);
+      const box = row && row.querySelector('.msg');
+      if(box && !box.querySelector('.sec-tag')){
+        box.style.border = '1px solid #FFD700';
+        box.style.background = 'linear-gradient(135deg, #2C1638, #1B1026)';
+        const tag = document.createElement('div');
+        tag.className = 'sec-tag';
+        tag.style.cssText = 'font-size:10px;color:#FFD700;font-weight:700;margin-bottom:3px';
+        tag.textContent = '🔒 СЕКРЕТНОЕ (ВИДЯТ ТОЛЬКО ВЫШЕ АДМИНА)';
+        box.insertBefore(tag, box.firstChild);
+      }
+      return;
+    }
+    origRenMsg(m);
+  };
+
+  // Показываем кнопку 🔒 только когда активен аккаунт выше админа
+  const origApplyUI = window.applyUI;
+  window.applyUI = function(){
+    origApplyUI();
+    const btn = document.getElementById('secMsgBtn');
+    if(btn) btn.style.display = canSeeSecret() ? 'inline-block' : 'none';
+  };
+
+  const btn = document.getElementById('secMsgBtn');
+  if(btn) btn.style.display = canSeeSecret() ? 'inline-block' : 'none';
+})();
+// === ЦВЕТНЫЕ СООБЩЕНИЯ (ПАЛИТРА В НАСТРОЙКАХ + КОМАНДА ./color) ===
+(function setupColoredMessages(){
+  const COLORS = {
+    default: '',
+    gold: '#FFD740',
+    cyan: '#00E5FF',
+    green: '#2ECC71',
+    lime: '#00FF41',
+    pink: '#FF4B91',
+    orange: '#FF9800',
+    purple: '#BB86FC',
+    red: '#FF5252',
+    blue: '#448AFF'
+  };
+
+  window.getMyMsgColor = function(){
+    return getC('mc_msg_color_' + (curU || '').toLowerCase()) || '';
+  };
+
+  window.setMyMsgColor = function(hex){
+    if(!curU) return;
+    setC('mc_msg_color_' + curU.toLowerCase(), hex, 365);
+    const btn = document.getElementById('colorPickBtn');
+    if(btn) btn.style.color = hex || 'var(--txt)';
+  };
+
+  // Добавляем кнопку выбора цвета в нижнюю панель ввода
+  const bar = document.querySelector('.bar');
+  if(bar && !document.getElementById('colorPickBtn')){
+    const cBtn = document.createElement('button');
+    cBtn.id = 'colorPickBtn';
+    cBtn.title = 'Цвет текста сообщений';
+    cBtn.style.cssText = 'background:var(--in);color:' + (getMyMsgColor() || 'var(--txt)');
+    cBtn.textContent = '🎨';
+    cBtn.onclick = () => {
+      const cur = getMyMsgColor();
+      const swatches = [
+        { name: 'Стандарт', hex: '' },
+        { name: 'Золотой', hex: '#FFD740' },
+        { name: 'Неон', hex: '#00E5FF' },
+        { name: 'Изумруд', hex: '#2ECC71' },
+        { name: 'Матрица', hex: '#00FF41' },
+        { name: 'Розовый', hex: '#FF4B91' },
+        { name: 'Оранжевый', hex: '#FF9800' },
+        { name: 'Фиолетовый', hex: '#BB86FC' },
+        { name: 'Красный', hex: '#FF5252' }
+      ];
+      document.getElementById('cBody').innerHTML = `<b>🎨 Цвет ваших сообщений</b>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          ${swatches.map(s => `<button style="background:var(--in);color:${s.hex || 'var(--txt)'};border:${cur===s.hex?'2px solid var(--acc)':'1px solid var(--brd)'};font-size:12px" onclick="setMyMsgColor('${s.hex}');closeM()">${s.name}</button>`).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--sub);margin-top:4px">Или выберите любой свой оттенок:</div>
+        <input type="color" value="${cur || '#00E5FF'}" onchange="setMyMsgColor(this.value);closeM()" style="height:38px;padding:2px;cursor:pointer">`;
+      document.getElementById('cMod').style.display = 'flex';
+    };
+    bar.insertBefore(cBtn, bar.lastElementChild);
+  }
+
+  // Перехват отправки: прикрепляем цвет или разбираем команду ./color <цвет> <текст>
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    const cMatch = raw.match(/^\.\/color\s+([a-zA-Z0-9#]+)\s+(.+)$/i);
+    if(cMatch){
+      const key = cMatch[1].toLowerCase();
+      const picked = COLORS[key] || (key.startsWith('#') ? key : '');
+      if(inp) inp.value = cMatch[2];
+      origSend({ ...ex, clr: picked });
+      return;
+    }
+
+    const savedClr = getMyMsgColor();
+    origSend(savedClr ? { ...ex, clr: savedClr } : ex);
+  };
+
+  // Окрашиваем текст сообщения при отрисовке
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    origRenMsg(m);
+    if(m && m.clr){
+      const row = document.getElementById('m_' + m.id);
+      const box = row && row.querySelector('.msg');
+      if(box){
+        // Окрашиваем основной текстовый блок сообщения (сразу после .meta)
+        const divs = box.querySelectorAll('div');
+        divs.forEach(d => {
+          if(!d.classList.contains('meta') && !d.classList.contains('sec-tag')){
+            d.style.color = m.clr;
+            d.style.fontWeight = '600';
+          }
+        });
+      }
+    }
+  };
+
+  // Обновляем цвет иконки палитры при переключении аккаунтов
+  const origInit = window.init;
+  window.init = function(){
+    origInit();
+    const btn = document.getElementById('colorPickBtn');
+    if(btn) btn.style.color = getMyMsgColor() || 'var(--txt)';
+  };
+})();
+// === ШАГ 1: НЕОН-ПОДСВЕТКА (АУРА) ДЛЯ DEV И БОТА + ПОЧИНКА ./spam ===
+(function setupNeonAuraAndFixedSpam(){
+  // Добавляем CSS-анимацию живого неона
+  const stEl = document.createElement('style');
+  stEl.textContent = `
+    @keyframes devPulse { 0%,100%{text-shadow:0 0 6px #FF1744,0 0 14px #D50000} 50%{text-shadow:0 0 10px #FF5252,0 0 22px #FF1744} }
+    .aura-dev { color:#FF4D4D !important; font-weight:700; animation:devPulse 2.2s infinite; }
+    .aura-bot { color:#00E5FF !important; font-weight:700; text-shadow:0 0 8px #00E5FF, 0 0 16px #00B8D4; }
+    .aura-gold { color:#FFD740 !important; font-weight:700; text-shadow:0 0 8px #FFA000; }
+    .aura-green { color:#00FF41 !important; font-weight:700; text-shadow:0 0 8px #00C853; }
+  `;
+  document.head.appendChild(stEl);
+
+  // Кнопка уникальной фишки "Аура текста" в панели ввода
+  const bar = document.querySelector('.bar');
+  if(bar && !document.getElementById('auraBtn')){
+    const aBtn = document.createElement('button');
+    aBtn.id = 'auraBtn';
+    aBtn.title = 'Уникальная фишка: Неон-аура сообщений';
+    aBtn.style.cssText = 'background:var(--in);color:#00E5FF';
+    aBtn.textContent = '✨';
+    aBtn.onclick = () => {
+      if(isDev || isBot) return alert('У [DEV] и бота MyChat эксклюзивная алая и бирюзовая неон-подсветка включена автоматически!');
+      const curA = getC('mc_aura_' + curU.toLowerCase()) || '';
+      document.getElementById('cBody').innerHTML = `<b>✨ Живая неон-аура текста</b>
+        <div style="font-size:11.5px;color:var(--sub)">Эксклюзивная фишка MyChat — светящийся текст в чате:</div>
+        <button style="background:var(--in);color:var(--txt)" onclick="setC('mc_aura_'+curU.toLowerCase(),'');closeM()">Обычный (без ауры)</button>
+        <button class="aura-gold" style="background:var(--in)" onclick="setC('mc_aura_'+curU.toLowerCase(),'aura-gold');closeM()">✨ Золотое свечение</button>
+        <button class="aura-green" style="background:var(--in)" onclick="setC('mc_aura_'+curU.toLowerCase(),'aura-green');closeM()">✨ Неон-матрица</button>`;
+      document.getElementById('cMod').style.display = 'flex';
+    };
+    bar.insertBefore(aBtn, bar.lastElementChild);
+  }
+
+  // Применяем подсветку при отрисовке сообщений
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    origRenMsg(m);
+    if(!m || m.sys) return;
+    const row = document.getElementById('m_' + m.id);
+    const box = row && row.querySelector('.msg');
+    if(!box) return;
+
+    const uLow = (m.u || '').toLowerCase();
+    const isSenderDev = !!m.d || uLow === 'animefre4k';
+    const isSenderBot = uLow === 'mychat';
+    const auraClass = isSenderDev ? 'aura-dev' : (isSenderBot ? 'aura-bot' : (m.aura || ''));
+
+    if(auraClass){
+      if(isSenderDev) box.style.boxShadow = '0 0 12px #FF174455';
+      if(isSenderBot) box.style.boxShadow = '0 0 12px #00E5FF44';
+      box.querySelectorAll('div').forEach(d => {
+        if(!d.classList.contains('meta') && !d.classList.contains('sec-tag')){
+          d.classList.add(auraClass);
+        }
+      });
+    }
+  };
+
+  // Починка команды ./spam <кол-во> <текст> и прикрепление ауры
+  let spamTimer = null;
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    if(raw.toLowerCase() === './stopspam'){
+      if(inp) inp.value = '';
+      if(spamTimer){ clearInterval(spamTimer); spamTimer = null; alert('⏹ Спам остановлен!'); }
+      return;
+    }
+
+    const match = raw.match(/^\.\/spam\s+(\d+)\s+(.+)$/i);
+    if(match){
+      const r = role(curU, isDev);
+      if(!isDev && r !== 'ADMIN'){
+        alert('🚫 Команда ./spam доступна только Разработчику [DEV] и Админам [ADMIN]!');
+        return;
+      }
+      if(curId === SYS_ID && !isDev){
+        alert('🔒 В системные уведомления спамить нельзя!');
+        return;
+      }
+      if(inp) inp.value = '';
+      const count = Math.min(200, Math.max(1, parseInt(match[1], 10)));
+      const spamText = match[2].replace(/</g, '&lt;');
+
+      if(spamTimer) clearInterval(spamTimer);
+      let sent = 0;
+      spamTimer = setInterval(() => {
+        if(sent >= count){ clearInterval(spamTimer); spamTimer = null; return; }
+        sent++;
+        const d = new Date();
+        pub({
+          id: Date.now() + '_' + sent + '_' + Math.random().toString(36).slice(2,5),
+          u: curU, ip: myIp, d: isDev, a: curAva,
+          text: spamText,
+          tm: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+        }, false);
+      }, 65);
+      return;
+    }
+
+    const myAura = getC('mc_aura_' + (curU || '').toLowerCase()) || '';
+    origSend(myAura ? { ...ex, aura: myAura } : ex);
+  };
+})();
+// === ШАГ 2: СТИКЕРЫ (ГОТОВЫЕ НАБОРЫ + ЗАГРУЗКА СВОИХ СТИКЕРОВ) ===
+(function setupStickersModule(){
+  const DEFAULT_STICKERS = [
+    { type: 'emoji', icon: '❤️‍🔥', label: 'Решимость' },
+    { type: 'emoji', icon: '😎', label: 'Круто' },
+    { type: 'emoji', icon: '🤣', label: 'Ржач' },
+    { type: 'emoji', icon: '🔨', label: 'Бан за скам' },
+    { type: 'emoji', icon: '👑', label: 'Легенда' },
+    { type: 'emoji', icon: '💀', label: 'ГГ ВП' },
+    { type: 'emoji', icon: '🔥', label: 'Имба' },
+    { type: 'emoji', icon: '🛡', label: 'MyChat Guard' },
+    { type: 'badge', text: 'ПРИВЕТ! 👋', bg: 'linear-gradient(135deg,#3390EC,#5865F2)' },
+    { type: 'badge', text: 'ОДОБРЕНО ✔', bg: 'linear-gradient(135deg,#00C853,#009688)' },
+    { type: 'badge', text: 'СТОП СКАМ 🚫', bg: 'linear-gradient(135deg,#E53935,#FF1744)' },
+    { type: 'badge', text: 'ПОГНАЛИ 🚀', bg: 'linear-gradient(135deg,#FF9800,#F44336)' }
+  ];
+
+  function getCustomStickers(){
+    try { return JSON.parse(localStorage.getItem('mc_my_stickers') || '[]'); } catch(e) { return []; }
+  }
+
+  // Добавляем кнопку открытия панели стикеров в нижнюю панель
+  const bar = document.querySelector('.bar');
+  if(bar && !document.getElementById('stkBtn')){
+    const sBtn = document.createElement('button');
+    sBtn.id = 'stkBtn';
+    sBtn.title = 'Стикеры';
+    sBtn.style.cssText = 'background:var(--in);color:var(--txt)';
+    sBtn.textContent = '🎭';
+    sBtn.onclick = openStickerPicker;
+    bar.insertBefore(sBtn, bar.lastElementChild);
+  }
+
+  window.sendSticker = function(stkData){
+    closeM();
+    const d = new Date();
+    const tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    pub({
+      id: 'stk_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+      u: curU,
+      ip: myIp,
+      d: isDev,
+      a: curAva,
+      text: '',
+      stk: stkData,
+      tm: tm
+    }, false);
+  };
+
+  window.uploadCustomSticker = function(inp){
+    const f = inp.files.item(0);
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 140; c.height = 140;
+        const ctx = c.getContext('2d');
+        const scale = Math.min(140 / im.width, 140 / im.height);
+        const w = im.width * scale, h = im.height * scale;
+        ctx.drawImage(im, (140 - w) / 2, (140 - h) / 2, w, h);
+        const dataUrl = c.toDataURL('image/png');
+        const list = getCustomStickers();
+        list.unshift({ type: 'img', src: dataUrl });
+        localStorage.setItem('mc_my_stickers', JSON.stringify(list.slice(0, 24)));
+        openStickerPicker();
+      };
+      im.src = e.target.result;
+    };
+    r.readAsDataURL(f);
+  };
+
+  window.openStickerPicker = function(){
+    const myStks = getCustomStickers();
+    const myHtml = myStks.length
+      ? myStks.map((s, idx) => `<div onclick="sendSticker({type:'img',src:'${s.src}'})" style="background:var(--in);border-radius:12px;padding:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative">
+          <img src="${s.src}" style="width:64px;height:64px;object-fit:contain">
+          <span onclick="event.stopPropagation();const l=JSON.parse(localStorage.getItem('mc_my_stickers')||'[]');l.splice(${idx},1);localStorage.setItem('mc_my_stickers',JSON.stringify(l));openStickerPicker()" style="position:absolute;top:2px;right:5px;font-size:11px;color:#FF5252">✕</span>
+        </div>`).join('')
+      : '<div style="grid-column:span 3;font-size:11.5px;color:var(--sub);text-align:center;padding:6px">Своих стикеров пока нет — загрузите любую картинку кнопкой ниже!</div>';
+
+    const defHtml = DEFAULT_STICKERS.map(s => {
+      const payload = JSON.stringify(s).replace(/"/g, '&quot;');
+      if(s.type === 'emoji'){
+        return `<div onclick="sendSticker(${payload})" style="background:var(--in);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer">
+          <div style="font-size:34px;line-height:1.1">${s.icon}</div>
+          <div style="font-size:10px;color:var(--sub);margin-top:3px">${s.label}</div>
+        </div>`;
+      }
+      return `<div onclick="sendSticker(${payload})" style="background:${s.bg};border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;color:#FFF">
+        ${s.text}
+      </div>`;
+    }).join('');
+
+    document.getElementById('cBody').innerHTML = `<b>🎭 Стикеры MyChat</b>
+      <input type="file" id="stkFileIn" accept="image/*" style="display:none" onchange="uploadCustomSticker(this)">
+      <button style="background:#27AE60;font-size:12px" onclick="document.getElementById('stkFileIn').click()">➕ Загрузить свой стикер (из галереи)</button>
+      <div style="font-size:11px;color:var(--acc);font-weight:700;margin-top:4px">Мои стикеры (${myStks.length}):</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${myHtml}</div>
+      <div style="font-size:11px;color:var(--acc);font-weight:700;margin-top:6px">Стандартный набор:</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:210px;overflow-y:auto">${defHtml}</div>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  // Отрисовка стикера в чате без рамки обычного сообщения
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    origRenMsg(m);
+    if(m && m.stk){
+      const row = document.getElementById('m_' + m.id);
+      const box = row && row.querySelector('.msg');
+      if(box && !box.querySelector('.stk-render')){
+        box.style.background = 'transparent';
+        box.style.boxShadow = 'none';
+        box.style.padding = '4px';
+        const wrap = document.createElement('div');
+        wrap.className = 'stk-render';
+        wrap.style.marginTop = '4px';
+        if(m.stk.type === 'emoji'){
+          wrap.innerHTML = `<div style="font-size:68px;line-height:1.05;filter:drop-shadow(0 4px 8px #0006)">${m.stk.icon}</div>`;
+        } else if(m.stk.type === 'badge'){
+          wrap.innerHTML = `<div style="display:inline-block;background:${m.stk.bg};color:#FFF;padding:12px 18px;border-radius:18px;font-weight:900;font-size:16px;box-shadow:0 4px 14px #0005">${m.stk.text}</div>`;
+        } else if(m.stk.type === 'img'){
+          wrap.innerHTML = `<img src="${m.stk.src}" style="width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 4px 10px #0006)">`;
+        }
+        box.appendChild(wrap);
+        document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+      }
+    }
+  };
+})();
+// === ШАГ 3: ГОЛОСОВЫЕ СООБЩЕНИЯ, ЗВУКИ ЧАТА И ОБМЕН СТИКЕРПАКАМИ ===
+(function setupVoiceSoundsAndStickerShare(){
+  // 1. Встроенный звуковой движок (Web Audio API — без внешних файлов)
+  let audioCtx = null;
+  window.playChatSound = function(type='msg'){
+    if(getC('mc_sound') === 'off') return;
+    try {
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if(type === 'send'){
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if(type === 'alert'){
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.setValueAtTime(260, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
+      }
+    } catch(e){}
+  };
+
+  // 2. Голосовые сообщения (кнопка 🎤 в нижней панели)
+  let voiceRec = null, voiceChunks = [];
+  const bar = document.querySelector('.bar');
+  if(bar && !document.getElementById('voiceBtn')){
+    const vBtn = document.createElement('button');
+    vBtn.id = 'voiceBtn';
+    vBtn.title = 'Записать голосовое сообщение';
+    vBtn.style.cssText = 'background:var(--in);color:var(--txt)';
+    vBtn.textContent = '🎤';
+    vBtn.onclick = async () => {
+      if(voiceRec && voiceRec.state === 'recording'){
+        voiceRec.stop();
+        vBtn.textContent = '🎤';
+        vBtn.style.background = 'var(--in)';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        voiceChunks = [];
+        voiceRec = new MediaRecorder(stream);
+        voiceRec.ondataavailable = e => voiceChunks.push(e.data);
+        voiceRec.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const r = new FileReader();
+          r.onload = () => {
+            const d = new Date();
+            const tm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+            pub({
+              id: 'aud_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+              u: curU, ip: myIp, d: isDev, a: curAva,
+              text: '🎤 Голосовое сообщение',
+              aud: r.result,
+              tm: tm
+            }, false);
+          };
+          r.readAsDataURL(new Blob(voiceChunks, { type: 'audio/webm' }));
+        };
+        voiceRec.start();
+        vBtn.textContent = '⏹';
+        vBtn.style.background = '#E53935';
+      } catch(e) {
+        alert('Нет доступа к микрофону браузера!');
+      }
+    };
+    bar.insertBefore(vBtn, bar.lastElementChild);
+  }
+
+  // Отрисовка аудиоплеера голосового сообщения и звук приходящих сообщений
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    const wasNew = m && m.id && !seen.has(m.id);
+    origRenMsg(m);
+    if(wasNew && m){
+      if(m.sys) playChatSound('alert');
+      else if(m.u === curU) playChatSound('send');
+      else playChatSound('msg');
+    }
+    if(m && m.aud){
+      const row = document.getElementById('m_' + m.id);
+      const box = row && row.querySelector('.msg');
+      if(box && !box.querySelector('.voice-aud')){
+        const au = document.createElement('audio');
+        au.src = m.aud; au.className = 'voice-aud'; au.controls = true;
+        au.style.cssText = 'width:210px;height:34px;margin-top:6px;display:block;border-radius:10px';
+        box.appendChild(au);
+        document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+      }
+    }
+  };
+
+  // 3. Обмен своими стикерпаками с друзьями
+  window.exportStickerPack = function(){
+    const list = JSON.parse(localStorage.getItem('mc_my_stickers') || '[]');
+    if(!list.length) return alert('У вас пока нет загруженных стикеров для экспорта!');
+    const code = 'MCSTK:' + btoa(JSON.stringify(list));
+    navigator.clipboard?.writeText(code);
+    alert(`✅ Код вашего стикерпака (${list.length} шт.) скопирован в буфер обмена!\nОтправьте его другу в чат.`);
+  };
+
+  window.importStickerPack = function(){
+    const raw = prompt('Вставьте код стикерпака от друга (начинается с MCSTK:...):');
+    if(!raw || !raw.trim().startsWith('MCSTK:')) return alert('Неверный формат кода стикерпака!');
+    try {
+      const incoming = JSON.parse(atob(raw.trim().slice(6)));
+      if(!Array.isArray(incoming)) throw new Error();
+      const curList = JSON.parse(localStorage.getItem('mc_my_stickers') || '[]');
+      const merged = [...incoming, ...curList].slice(0, 30);
+      localStorage.setItem('mc_my_stickers', JSON.stringify(merged));
+      alert(`🎉 Импортировано стикеров: ${incoming.length}!`);
+      if(typeof openStickerPicker === 'function') openStickerPicker();
+    } catch(e) {
+      alert('Ошибка чтения кода стикерпака!');
+    }
+  };
+
+  const origOpenSticker = window.openStickerPicker;
+  if(origOpenSticker){
+    window.openStickerPicker = function(){
+      origOpenSticker();
+      const cBody = document.getElementById('cBody');
+      if(cBody && !document.getElementById('stkShareRow')){
+        const row = document.createElement('div');
+        row.id = 'stkShareRow';
+        row.style.cssText = 'display:flex;gap:5px';
+        row.innerHTML = `<button style="flex:1;background:#2980B9;font-size:11px" onclick="exportStickerPack()">📤 Поделиться паком</button>
+          <button style="flex:1;background:#8E44AD;font-size:11px" onclick="importStickerPack()">📥 Импорт пака</button>`;
+        cBody.insertBefore(row, cBody.children);
+      }
+    };
+  }
+
+  // Кнопка вкл/выкл звука в Настройках
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('sndToggleBtn')){
+      const isOff = getC('mc_sound') === 'off';
+      const sb = document.createElement('button');
+      sb.id = 'sndToggleBtn';
+      sb.style.background = 'var(--in)';
+      sb.style.color = 'var(--txt)';
+      sb.textContent = isOff ? '🔇 Звуки сообщений: ВЫКЛ' : '🔊 Звуки сообщений: ВКЛ';
+      sb.onclick = () => {
+        const next = getC('mc_sound') === 'off' ? 'on' : 'off';
+        setC('mc_sound', next, 365);
+        sb.textContent = next === 'off' ? '🔇 Звуки сообщений: ВЫКЛ' : '🔊 Звуки сообщений: ВКЛ';
+        if(next === 'on') playChatSound('send');
+      };
+      sBody.insertBefore(sb, sBody.lastElementChild);
+    }
+  };
+})();
+// === ШАГ 1: СМЕНА ГОЛОСА ТОЛЬКО ДЛЯ АККАУНТА РАЗРАБОТЧИКА [DEV] ===
+(function setupDevVoiceChanger(){
+  let vMode = 'normal';
+  const MODES = [
+    { id: 'normal', label: '🎙 Голос: Обычный', rate: 1.0 },
+    { id: 'chipmunk', label: '🐿 Голос: Бурундук', rate: 1.45 },
+    { id: 'demon', label: '👹 Голос: Демон (Бас)', rate: 0.72 }
+  ];
+
+  async function pitchShiftBlob(blob){
+    const m = MODES.find(x => x.id === vMode);
+    if(!isDev || !m || m.rate === 1.0) return blob;
+    try {
+      const buf = await blob.arrayBuffer();
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ab = await ctx.decodeAudioData(buf);
+      const len = Math.ceil(ab.length / m.rate);
+      const off = new OfflineAudioContext(ab.numberOfChannels, len, ab.sampleRate);
+      const src = off.createBufferSource();
+      src.buffer = ab; src.playbackRate.value = m.rate;
+      src.connect(off.destination); src.start(0);
+      const res = await off.startRendering();
+      const ch = res.getChannelData(0), wav = new DataView(new ArrayBuffer(44 + ch.length * 2));
+      const w32 = (o,v) => wav.setUint32(o, v, true), w16 = (o,v) => wav.setUint16(o, v, true);
+      w32(0,0x46464952); w32(4,36+ch.length*2); w32(8,0x45564157); w32(12,0x20746d66);
+      w32(16,16); w16(20,1); w16(22,1); w32(24,res.sampleRate); w32(28,res.sampleRate*2);
+      w16(32,2); w16(34,16); w32(36,0x61746164); w32(40,ch.length*2);
+      for(let i=0;i<ch.length;i++){ const s=Math.max(-1,Math.min(1,ch[i])); wav.setInt16(44+i*2, s<0?s*0x8000:s*0x7FFF, true); }
+      return new Blob([wav], { type: 'audio/wav' });
+    } catch(e) { return blob; }
+  }
+
+  const vBtn = document.getElementById('voiceBtn');
+  if(vBtn){
+    let rec = null, chks = [];
+    vBtn.onclick = async () => {
+      if(rec && rec.state === 'recording'){ rec.stop(); vBtn.textContent = '🎤'; vBtn.style.background = 'var(--in)'; return; }
+      try {
+        const strm = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chks = []; rec = new MediaRecorder(strm);
+        rec.ondataavailable = e => chks.push(e.data);
+        rec.onstop = async () => {
+          strm.getTracks().forEach(t => t.stop());
+          const out = await pitchShiftBlob(new Blob(chks, { type: 'audio/webm' }));
+          const tag = (isDev && vMode !== 'normal') ? ` [${MODES.find(x=>x.id===vMode).label}]` : '';
+          const r = new FileReader();
+          r.onload = () => {
+            const d = new Date();
+            pub({ id:'aud_'+Date.now(), u:curU, ip:myIp, d:isDev, a:curAva, text:'🎤 Голосовое'+tag, aud:r.result, tm:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0') }, false);
+          };
+          r.readAsDataURL(out);
+        };
+        rec.start(); vBtn.textContent = '⏹'; vBtn.style.background = '#E53935';
+      } catch(e) { alert('Нет доступа к микрофону'); }
+    };
+  }
+
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('devVoiceBtn')){
+    const b = document.createElement('button');
+    b.id = 'devVoiceBtn'; b.style.cssText = 'font-size:11px;background:#9B59B6'; b.textContent = MODES.label;
+    b.onclick = () => { const n = MODES[(MODES.findIndex(x=>x.id===vMode)+1)%MODES.length]; vMode = n.id; b.textContent = n.label; };
+    devSide.insertBefore(b, devSide.children);
+  }
+})();
+// === ШАГ 2: СИСТЕМА ЗВЁЗД (./new НА 10 ЗВЁЗД + ПОДАРКИ В ПРОФИЛЕ И ЧАТЕ) ===
+(function setupStarsAndGifts(){
+  if(!st.stars) st.stars = {};
+  if(!st.newClaimed) st.newClaimed = {};
+
+  const sKey = u => Object.keys(st.stars || {}).find(k => k.toLowerCase() === (u || '').toLowerCase()) || u;
+  window.getUserStars = u => u ? Number((st.stars && st.stars[sKey(u)]) || 0) : 0;
+  window.addUserStars = (u, d) => {
+    if(!u) return;
+    if(!st.stars) st.stars = {};
+    const k = sKey(u);
+    st.stars[k] = Math.max(0, Number(st.stars[k] || 0) + Number(d));
+  };
+
+  window.giftStarsTo = function(targetU, amount){
+    const amt = Math.floor(Number(amount));
+    if(!targetU || targetU.toLowerCase() === curU.toLowerCase()) return alert('Нельзя подарить звёзды самому себе!');
+    if(!amt || amt <= 0) return alert('Укажите положительное число звёзд!');
+    const bal = getUserStars(curU);
+    if(bal < amt) return alert(`Недостаточно звёзд! Ваш баланс: ${bal} ⭐`);
+    addUserStars(curU, -amt);
+    addUserStars(targetU, amt);
+    sync(`🎁 ${curU} подарил ${amt} ⭐ пользователю ${targetU}!`);
+  };
+
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    if(raw.toLowerCase() === './new'){
+      if(inp) inp.value = '';
+      if(!st.newClaimed) st.newClaimed = {};
+      if(st.newClaimed[curU.toLowerCase()]){
+        alert('⭐ Вы уже забирали стартовый бонус ./new (10 звёзд)!');
+        return;
+      }
+      st.newClaimed[curU.toLowerCase()] = true;
+      addUserStars(curU, 10);
+      sync(`⭐ ${curU} ввёл ./new и получил 10 Звёзд! (Баланс: ${getUserStars(curU)} ⭐)`);
+      return;
+    }
+
+    const gm = raw.match(/^\.\/gift\s+(\S+)\s+(\d+)$/i);
+    if(gm){
+      if(inp) inp.value = '';
+      giftStarsTo(gm[1], parseInt(gm[2], 10));
+      return;
+    }
+
+    origSend(ex);
+  };
+
+  const origOpenProf = window.openProf;
+  window.openProf = function(u, m=null){
+    origOpenProf(u, m);
+    const cBody = document.getElementById('cBody');
+    if(!cBody || !u) return;
+    const info = cBody.children[2];
+    if(info && !info.innerHTML.includes('⭐')){
+      info.innerHTML += ` • Звёзд: <b style="color:#FFD740">${getUserStars(u)} ⭐</b>`;
+    }
+    if(u.toLowerCase() !== curU.toLowerCase() && !document.getElementById('giftStarBtn')){
+      const gb = document.createElement('button');
+      gb.id = 'giftStarBtn';
+      gb.style.cssText = 'background:#F39C12;color:#000';
+      gb.textContent = `🎁 Подарить звёзды (баланс: ${getUserStars(curU)} ⭐)`;
+      gb.onclick = () => {
+        const cnt = prompt(`Сколько звёзд подарить ${u}? (У вас: ${getUserStars(curU)} ⭐):`, '5');
+        if(cnt !== null){ giftStarsTo(u, cnt); openProf(u, m); }
+      };
+      cBody.insertBefore(gb, cBody.children[3]);
+    }
+  };
+})();
+// === ШАГ 3: МЕНЮ НАКРУТКИ ЗВЁЗД В ПАНЕЛИ РАЗРАБОТЧИКА [DEV] ===
+(function setupDevStarCheats(){
+  window.openStarCheatMenu = function(){
+    if(!isDev) return;
+    const users = Array.from(new Set([
+      curU, 'MyChat',
+      ...Object.keys(st.uCodes || {}),
+      ...Object.keys(st.stars || {}),
+      ...getAccs().map(a => a.u)
+    ]));
+    const opts = users.map(u => `<option value="${u}">${u} (сейчас: ${getUserStars(u)} ⭐)</option>`).join('');
+
+    document.getElementById('cBody').innerHTML = `<b>⭐ Накрутка звёзд [DEV]</b>
+      <div style="font-size:11px;color:var(--sub)">Выберите игрока из списка (включая себя) или впишите ник:</div>
+      <select onchange="document.getElementById('scNick').value=this.value">${opts}</select>
+      <input id="scNick" value="${curU}" placeholder="Ник получателя...">
+      <div style="display:flex;gap:5px">
+        <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('scAmt').value=100">+100 ⭐</button>
+        <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('scAmt').value=1000">+1 000 ⭐</button>
+        <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('scAmt').value=99999">+99 999 ⭐</button>
+      </div>
+      <input id="scAmt" type="number" value="1000" placeholder="Количество звёзд...">
+      <button style="background:#F39C12;color:#000" onclick="const u=v('scNick'),a=Math.floor(Number(v('scAmt')));if(!u||!a)return;addUserStars(u,a);sync('✨ Разработчик начислил '+a+' ⭐ пользователю '+u+'!');closeM()">✨ Накрутить звёзды</button>
+      <button style="background:#566573;font-size:11.5px" onclick="const u=v('scNick');if(!u)return;addUserStars(u,-getUserStars(u));sync('🗑 Баланс звёзд '+u+' обнулён');closeM()">🗑 Обнулить звёзды игрока</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('devStarBtn')){
+    const sb = document.createElement('button');
+    sb.id = 'devStarBtn';
+    sb.style.cssText = 'font-size:11px;background:#F39C12;color:#000';
+    sb.textContent = '⭐ Накрутить звёзды';
+    sb.onclick = openStarCheatMenu;
+    devSide.insertBefore(sb, devSide.children);
+  }
+})();
+// === ДОБАВЛЕНИЕ ГОЛОСОВ ЧАРЫ (CHARA) И КЛОВЕРА (CLOVER) ДЛЯ [DEV] ===
+(function setupCharaAndCloverVoices(){
+  let charaCloverMode = 'normal';
+  const EXTRA_MODES = [
+    { id: 'normal', label: '🎙 Голос: Обычный', rate: 1.0 },
+    { id: 'chara', label: '🔪 Голос: Чара (Chara)', rate: 0.68 },
+    { id: 'clover', label: '🤠 Голос: Кловер (Clover)', rate: 1.24 },
+    { id: 'chipmunk', label: '🐿 Голос: Бурундук', rate: 1.45 },
+    { id: 'demon', label: '👹 Голос: Демон (Бас)', rate: 0.72 }
+  ];
+
+  async function processCharacterVoice(blob){
+    const m = EXTRA_MODES.find(x => x.id === charaCloverMode);
+    if(!isDev || !m || m.id === 'normal') return blob;
+    try {
+      const buf = await blob.arrayBuffer();
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const ab = await ctx.decodeAudioData(buf);
+      const pad = m.id === 'chara' ? Math.floor(ab.sampleRate * 0.25) : 0;
+      const len = Math.ceil(ab.length / m.rate) + pad;
+      const off = new OfflineAudioContext(1, len, ab.sampleRate);
+
+      const src = off.createBufferSource();
+      src.buffer = ab;
+      src.playbackRate.value = m.rate;
+
+      if(m.id === 'chara'){
+        // Жуткий эффект Чары: искажение + зловещее эхо
+        const shaper = off.createWaveShaper();
+        const curve = new Float32Array(256);
+        for(let i = 0; i < 256; i++){
+          const x = (i * 2) / 256 - 1;
+          curve[i] = Math.tanh(x * 3.2);
+        }
+        shaper.curve = curve;
+
+        const delay = off.createDelay();
+        delay.delayTime.value = 0.09;
+        const echoGain = off.createGain();
+        echoGain.gain.value = 0.45;
+
+        src.connect(shaper);
+        shaper.connect(off.destination);
+        shaper.connect(delay);
+        delay.connect(echoGain);
+        echoGain.connect(off.destination);
+      } else if(m.id === 'clover'){
+        // Звонкий голос Кловера: подъём высоких частот
+        const highShelf = off.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.value = 2200;
+        highShelf.gain.value = 7;
+        src.connect(highShelf);
+        highShelf.connect(off.destination);
+      } else {
+        src.connect(off.destination);
+      }
+
+      src.start(0);
+      const res = await off.startRendering();
+      const ch = res.getChannelData(0), wav = new DataView(new ArrayBuffer(44 + ch.length * 2));
+      const w32 = (o,v) => wav.setUint32(o, v, true), w16 = (o,v) => wav.setUint16(o, v, true);
+      w32(0,0x46464952); w32(4,36+ch.length*2); w32(8,0x45564157); w32(12,0x20746d66);
+      w32(16,16); w16(20,1); w16(22,1); w32(24,res.sampleRate); w32(28,res.sampleRate*2);
+      w16(32,2); w16(34,16); w32(36,0x61746164); w32(40,ch.length*2);
+      for(let i=0;i<ch.length;i++){
+        const s = Math.max(-1, Math.min(1, ch[i]));
+        wav.setInt16(44+i*2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([wav], { type: 'audio/wav' });
+    } catch(e) { return blob; }
+  }
+
+  // Переназначаем кнопку в панели DEV и кнопку записи голоса
+  const devBtn = document.getElementById('devVoiceBtn');
+  if(devBtn){
+    devBtn.textContent = EXTRA_MODES[0].label;
+    devBtn.onclick = () => {
+      const next = EXTRA_MODES[(EXTRA_MODES.findIndex(x => x.id === charaCloverMode) + 1) % EXTRA_MODES.length];
+      charaCloverMode = next.id;
+      devBtn.textContent = next.label;
+    };
+  }
+
+  const vBtn = document.getElementById('voiceBtn');
+  if(vBtn){
+    let rec = null, chks = [];
+    vBtn.onclick = async () => {
+      if(rec && rec.state === 'recording'){
+        rec.stop(); vBtn.textContent = '🎤'; vBtn.style.background = 'var(--in)';
+        return;
+      }
+      try {
+        const strm = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chks = []; rec = new MediaRecorder(strm);
+        rec.ondataavailable = e => chks.push(e.data);
+        rec.onstop = async () => {
+          strm.getTracks().forEach(t => t.stop());
+          const out = await processCharacterVoice(new Blob(chks, { type: 'audio/webm' }));
+          const m = EXTRA_MODES.find(x => x.id === charaCloverMode);
+          const tag = (isDev && m && m.id !== 'normal') ? ` [${m.label.replace('🎙 Голос: ', '')}]` : '';
+          const r = new FileReader();
+          r.onload = () => {
+            const d = new Date();
+            pub({
+              id: 'aud_' + Date.now(), u: curU, ip: myIp, d: isDev, a: curAva,
+              text: '🎤 Голосовое' + tag,
+              aud: r.result,
+              tm: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+            }, false);
+          };
+          r.readAsDataURL(out);
+        };
+        rec.start(); vBtn.textContent = '⏹'; vBtn.style.background = '#E53935';
+      } catch(e) { alert('Нет доступа к микрофону'); }
+    };
+  }
+})();
 </script></body></html>
