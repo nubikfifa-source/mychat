@@ -1063,4 +1063,62 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     }
   };
 })();
+// === ТЕХ. РАБОТЫ: ДОСТУП ТОЛЬКО ДЛЯ РАЗРАБОТЧИКА И БОТА MYCHAT ===
+(function setupStrictMaintenanceAccess(){
+  const maintScr = document.getElementById('maintScr');
+  if(maintScr && !document.getElementById('maintStaffLoginBtn')){
+    const inner = maintScr.firstElementChild;
+    if(inner){
+      const btn = document.createElement('button');
+      btn.id = 'maintStaffLoginBtn';
+      btn.style.cssText = 'margin-top:16px;background:#242F3D;color:#00E5FF;border:1px solid #5288C1;font-size:12px;width:100%';
+      btn.textContent = '🔑 Войти в аккаунт [DEV] / MyChat';
+      btn.onclick = () => {
+        maintScr.style.display = 'none';
+        document.getElementById('lNick').value = '';
+        document.getElementById('lPass').value = '';
+        document.getElementById('authScreen').style.display = 'flex';
+      };
+      inner.appendChild(btn);
+    }
+  }
+
+  function hasMaintBypass(){
+    if(!curU) return false;
+    const low = curU.toLowerCase();
+    return isDev || isBot || low === 'animefre4k' || low === 'mychat';
+  }
+
+  const origApplyUI = window.applyUI;
+  window.applyUI = function(){
+    origApplyUI();
+    if(maintScr){
+      maintScr.style.display = (st.maint && !hasMaintBypass()) ? 'flex' : 'none';
+    }
+  };
+
+  // Блокируем вход обычным пользователям прямо на этапе авторизации во время техработ
+  const origDoAuth = window.doAuth;
+  window.doAuth = function(){
+    const u = (document.getElementById('lNick')?.value || '').trim().toLowerCase();
+    if(st.maint && u !== 'animefre4k' && u !== 'mychat'){
+      document.getElementById('aErr').textContent = '🛠 Идут тех. работы! Вход разрешён только разработчику и боту MyChat.';
+      return;
+    }
+    origDoAuth();
+  };
+
+  const origGoogleAuth = window.googleAuth;
+  window.googleAuth = function(){
+    if(st.maint){
+      alert('🛠 Идут тех. работы! Вход через Google временно отключён.');
+      return;
+    }
+    origGoogleAuth();
+  };
+
+  if(maintScr && curU){
+    maintScr.style.display = (st.maint && !hasMaintBypass()) ? 'flex' : 'none';
+  }
+})();
 </script></body></html>
