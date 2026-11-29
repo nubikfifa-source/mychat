@@ -99,20 +99,24 @@ const saveState = () => localStorage.setItem('mc_state', JSON.stringify(state));
 const getRole = u => (window.MyChatDev && u === window.MyChatDev.DEV_LOGIN) ? 'DEV' : (state.roles[u] || 'USER');
 const hash = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);} return (h>>>0).toString(16); };
 
-async function doAuth(){
+function doAuth(){
   const u=document.getElementById('lNick').value.trim(), p=document.getElementById('lPass').value.trim(), err=document.getElementById('aErr');
   if(!u||!p){ err.textContent='Введите ник и пароль'; return; }
-  if(window.MyChatDev && u===window.MyChatDev.DEV_LOGIN){
-    const ok = await window.MyChatDev.verify(u, p);
-    if(!ok){ err.textContent='Доступ запрещён: неверный ключ разработчика'; return; }
-    isDev=true;
-  } else {
-    const db=JSON.parse(localStorage.getItem('mc_users')||'{}');
-    if(db[u] && db[u]!==hash(p)){ err.textContent='Ник занят, пароль неверный'; return; }
-    db[u]=hash(p); localStorage.setItem('mc_users',JSON.stringify(db)); isDev=false;
+  if(window.MyChatDev && u === window.MyChatDev.DEV_LOGIN){
+    if(!window.MyChatDev.checkPass(u, p)){ err.textContent='Неверный пароль разработчика'; return; }
+    window.MyChatDev.startChallenge(() => {
+      isDev = true;
+      curU = u;
+      localStorage.setItem('mc_sess', JSON.stringify({u, isDev: true}));
+      initApp();
+    });
+    return;
   }
+  const db=JSON.parse(localStorage.getItem('mc_users')||'{}');
+  if(db[u] && db[u]!==hash(p)){ err.textContent='Ник занят, пароль неверный'; return; }
+  db[u]=hash(p); localStorage.setItem('mc_users',JSON.stringify(db)); isDev=false;
   curU=u; localStorage.setItem('mc_sess',JSON.stringify({u,isDev}));
-  if(!isDev && localStorage.getItem('mc_theme')==='hacker') setTheme('dark');
+  if(localStorage.getItem('mc_theme')==='hacker') setTheme('dark');
   initApp();
 }
 
