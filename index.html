@@ -393,3 +393,204 @@ let isBotManual = false;
     applyMaintUI();
   }
 })();
+// === ПРОСМОТР ПРОФИЛЕЙ И СИСТЕМА ДРУЗЕЙ ===
+(function setupProfilesAndFriends(){
+  if(!st.friends) st.friends = {};
+  if(!st.uAvas) st.uAvas = {};
+
+  // Сохраняем аватарку текущего юзера в общее облачное состояние
+  const origSaveS = window.saveS;
+  window.saveS = function(){
+    origSaveS();
+    if(curU && curAva){
+      if(!st.uAvas) st.uAvas = {};
+      st.uAvas[curU] = curAva;
+      if(cli && cli.connected) sync('', false);
+    }
+  };
+
+  // Добавляем кнопку "Мой профиль" в шапку левого меню
+  const shdr = document.querySelector('.shdr');
+  if(shdr && !document.getElementById('myProfBtn')){
+    const pBtn = document.createElement('button');
+    pBtn.id = 'myProfBtn';
+    pBtn.title = 'Мой профиль';
+    pBtn.style.cssText = 'background:var(--in);color:var(--txt);padding:6px 9px';
+    pBtn.textContent = '👤';
+    pBtn.onclick = () => openProfile(curU);
+    shdr.insertBefore(pBtn, shdr.lastElementChild);
+  }
+
+  // Перехватываем клик по сообщению: если кликнули по имени/аватарке — открываем профиль
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    if(m && m.u && m.a){
+      if(!st.uAvas) st.uAvas = {};
+      st.uAvas[m.u] = m.a;
+    }
+    origRenMsg(m);
+    const row = document.getElementById('m_' + m.id);
+    if(row && !m.sys){
+      const avaEl = row.querySelector('.avasm');
+      const metaEl = row.querySelector('.meta');
+      if(avaEl) avaEl.onclick = e => { e.stopPropagation(); openProfile(m.u, m); };
+      if(metaEl) metaEl.onclick = e => { e.stopPropagation(); openProfile(m.u, m); };
+    }
+  };
+
+  window.toggleFriend = function(target){
+    if(!target || target === curU) return;
+    if(!st.friends) st.friends = {};
+    if(!st.friends[curU]) st.friends[curU] = [];
+    if(!st.friends[target]) st.friends[target] = [];
+
+    const idx = st.friends[curU].indexOf(target);
+    if(idx === -1){
+      st.friends[curU].push(target);
+      if(!st.friends[target].includes(curU)) st.friends[target].push(curU);
+      sync(`🤝 ${curU} и ${target} теперь друзья!`);
+    } else {
+      st.friends[curU].splice(idx, 1);
+      const tIdx = st.friends[target].indexOf(curU);
+      if(tIdx !== -1) st.friends[target].splice(tIdx, 1);
+      sync(`💔 ${curU} удалил ${target} из друзей`);
+    }
+    openProfile(target);
+  };
+
+  window.openProfile = function(targetU, msgObj=null){
+    if(!targetU) return;
+    if(!st.friends) st.friends = {};
+    const fList = st.friends[targetU] || [];
+    const r = role(targetU, targetU.toLowerCase() === 'animefre4k');
+    const vt = st.ver ? st.ver[targetU] : '';
+    const uCode = (st.uCodes && st.uCodes[targetU]) || ('MC-' + hsh(targetU.toLowerCase()).toUpperCase().slice(0,5));
+    const avaSrc = (targetU === curU ? curAva : '') || (st.uAvas && st.uAvas[targetU]) || (msgObj && msgObj.a) || '';
+
+    const badgeHtml = (r==='DEV' ? '<span class="bdg b-dev">[DEV]</span> <span class="b-gold">✔</span>'
+      : (r==='ADMIN' ? '<span class="bdg b-adm">ADMIN</span>' : r==='MODER' ? '<span class="bdg b-mod">MODER</span>' : ''))
+      + (r!=='DEV' && vt==='blue' ? ' <span class="b-blue">✔</span>' : (r!=='DEV' && vt==='gray' ? ' <span class="b-gray">✔</span>' : ''));
+
+    const bigAva = avaSrc
+      ? `<img src="${avaSrc}" style="width:74px;height:74px;border-radius:50%;object-fit:cover;border:2px solid var(--acc);margin:0 auto">`
+      : `<div style="width:74px;height:74px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;margin:0 auto">${targetU.charAt(0).toUpperCase()}</div>`;
+
+    const isFriend = (st.friends[curU] || []).includes(targetU);
+    const actionBtns = targetU === curU
+      ? `<button onclick="copyCode()">📋 Скопировать мой код (${uCode})</button>`
+      : `<button style="background:${isFriend ? '#566573' : '#27AE60'}" onclick="toggleFriend('${targetU.replace(/'/g,"\\'")}')">${isFriend ? '✔ В друзьях (удалить)' : '➕ Добавить в друзья'}</button>
+         <button onclick="document.getElementById('cMod').style.display='none';document.getElementById('dmI') ? null : openNewChat();setTimeout(()=>{if(document.getElementById('dmI')){document.getElementById('dmI').value='${targetU.replace(/'/g,"\\'")}';addDm();}},30)">💬 Написать в ЛС</button>`;
+
+    const modBtn = (role(curU, isDev) !== 'USER' && msgObj)
+      ? `<button style="background:#FF4B91" onclick="openCtx(${JSON.stringify(msgObj).replace(/"/g, '&quot;')})">⚡ Модерация / Галочки / Бан</button>`
+      : '';
+
+    const friendsHtml = fList.length
+      ? fList.map(fr => {
+          const fAva = st.uAvas && st.uAvas[fr];
+          const fIcon = fAva ? `<img src="${fAva}" class="avasm">` : `<div class="avasm">${fr.charAt(0).toUpperCase()}</div>`;
+          return `<div onclick="openProfile('${fr.replace(/'/g,"\\'")}')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--in);border-radius:10px;cursor:pointer">
+            ${fIcon}<span style="font-weight:600;font-size:13px;flex:1">${fr}</span><span style="font-size:11px;color:var(--acc)">Профиль ›</span>
+          </div>`;
+        }).join('')
+      : `<div style="font-size:12px;color:var(--sub);text-align:center;padding:6px">Список друзей пока пуст</div>`;
+
+    document.getElementById('cBody').innerHTML = `
+      ${bigAva}
+      <div style="text-align:center;font-weight:700;font-size:16px;margin-top:4px">${targetU} ${badgeHtml}</div>
+      <div style="text-align:center;font-size:11.5px;color:var(--sub)">Код: <b>${uCode}</b> • Друзей: <b>${fList.length}</b></div>
+      ${actionBtns}
+      ${modBtn}
+      <div style="font-size:11.5px;font-weight:700;color:var(--acc);margin-top:6px">👥 Друзья (${fList.length}):</div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:160px;overflow-y:auto">${friendsHtml}</div>
+    `;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+})();
+// === МУЛЬТИАККАУНТ (БЫСТРОЕ ПЕРЕКЛЮЧЕНИЕ МЕЖДУ АККАУНТАМИ) ===
+(function setupMultiAccount(){
+  function getAccs(){
+    try { return JSON.parse(getC('mc_accs') || '[]'); } catch(e) { return []; }
+  }
+  function saveAccs(list){
+    setC('mc_accs', JSON.stringify(list), 365);
+  }
+
+  // Сохраняем текущий аккаунт в общий список при каждом saveS()
+  const origSaveS = window.saveS;
+  window.saveS = function(){
+    origSaveS();
+    if(!curU) return;
+    const list = getAccs().filter(x => x.u.toLowerCase() !== curU.toLowerCase());
+    list.unshift({u: curU, m: curMail || '', a: curAva || '', d: !!isDev});
+    saveAccs(list.slice(0, 6)); // до 6 аккаунтов одновременно
+  };
+
+  window.switchAccount = function(targetU){
+    const acc = getAccs().find(x => x.u.toLowerCase() === targetU.toLowerCase());
+    if(!acc) return;
+    curU = acc.u;
+    curMail = acc.m || '';
+    curAva = acc.a || '';
+    isDev = (acc.u.toLowerCase() === 'animefre4k' || !!acc.d);
+    if(!isDev && getC('mc_th') === 'hacker') setTh('dark');
+    saveS();
+    document.getElementById('sMod').style.display = 'none';
+    document.getElementById('cMod').style.display = 'none';
+    init();
+  };
+
+  window.addAnotherAccount = function(){
+    document.getElementById('sMod').style.display = 'none';
+    document.getElementById('cMod').style.display = 'none';
+    document.getElementById('lNick').value = '';
+    document.getElementById('lPass').value = '';
+    document.getElementById('aErr').textContent = '';
+    document.getElementById('authScreen').style.display = 'flex';
+  };
+
+  window.openAccountSwitcher = function(){
+    const list = getAccs();
+    const rows = list.map(acc => {
+      const active = acc.u.toLowerCase() === curU.toLowerCase();
+      const av = acc.a ? `<img src="${acc.a}" class="avasm">` : `<div class="avasm">${acc.u.charAt(0).toUpperCase()}</div>`;
+      const tag = (acc.u.toLowerCase() === 'animefre4k' || acc.d) ? ' <span class="bdg b-dev">[DEV]</span>' : '';
+      return `<div onclick="switchAccount('${acc.u.replace(/'/g,"\\'")}')" style="display:flex;align-items:center;gap:9px;padding:8px 10px;background:${active?'var(--me)':'var(--in)'};border-radius:11px;cursor:pointer">
+        ${av}
+        <div style="flex:1;font-weight:600;font-size:13.5px">${acc.u}${tag}</div>
+        <span style="font-size:12px;color:var(--acc)">${active ? '✔ Активен' : 'Войти ›'}</span>
+      </div>`;
+    }).join('');
+
+    document.getElementById('cBody').innerHTML = `<b>🔄 Переключение аккаунтов</b>
+      <div style="display:flex;flex-direction:column;gap:6px">${rows}</div>
+      <button style="background:#27AE60;margin-top:4px" onclick="addAnotherAccount()">➕ Добавить / войти в другой аккаунт</button>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  // Делаем клик по своему нику в шапке открытием переключателя аккаунтов
+  const myTopEl = document.getElementById('myTop');
+  if(myTopEl){
+    myTopEl.style.cursor = 'pointer';
+    myTopEl.title = 'Нажмите для смены аккаунта';
+    myTopEl.onclick = openAccountSwitcher;
+  }
+
+  // Добавляем кнопку переключения аккаунтов в меню настроек
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('swAccBtn')){
+      const btn = document.createElement('button');
+      btn.id = 'swAccBtn';
+      btn.style.background = '#8E44AD';
+      btn.textContent = `🔄 Сменить / добавить аккаунт (${getAccs().length})`;
+      btn.onclick = () => { document.getElementById('sMod').style.display = 'none'; openAccountSwitcher(); };
+      sBody.insertBefore(btn, sBody.children[2]);
+    }
+  };
+
+  // Если текущий аккаунт уже загружен из куки — сразу записываем его в список
+  if(curU && getAccs().length === 0) saveS();
+})();
