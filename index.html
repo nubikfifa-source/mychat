@@ -1121,4 +1121,66 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     maintScr.style.display = (st.maint && !hasMaintBypass()) ? 'flex' : 'none';
   }
 })();
+// === 2FA ЗАЩИТА ПО ПОЧТЕ ДЛЯ АККАУНТОВ ANIMEFRE4K И MYCHAT ===
+(function setupGmail2FA(){
+  const TARGET_EMAIL = 'nubikfifa@gmail.com';
+  const EMAILJS_PUBLIC_KEY = 'wYK1i_DfJabRvJiMs';
+  const EMAILJS_SERVICE_ID = 'service_q698wzr';
+  const EMAILJS_TEMPLATE_ID = 'template_5bshpys';
+
+  const sdk = document.createElement('script');
+  sdk.src = 'https://jsdelivr.net';
+  sdk.onload = () => {
+    if(window.emailjs){
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+  };
+  document.head.appendChild(sdk);
+
+  function verifyEmailCode(accName, onSuccess){
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    if(window.emailjs){
+      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: TARGET_EMAIL,
+        email: TARGET_EMAIL,
+        to_name: accName,
+        from_name: 'MyChat Security',
+        message: `Код подтверждения для входа в аккаунт ${accName}: ${code}`,
+        code: code,
+        account: accName
+      }).then(() => {
+        const entered = prompt(`🔐 Код подтверждения отправлен на nu***fa@gmail.com.\nВведите 6-значный код из письма для входа в ${accName}:`);
+        if(entered && entered.trim() === code){
+          onSuccess();
+        } else {
+          alert('❌ Неверный код! Вход отклонён.');
+          botLog(`🚨 Неудачный вход в ${accName} (неверный 2FA-код)`);
+        }
+      }).catch(err => {
+        alert('Ошибка отправки EmailJS: ' + JSON.stringify(err));
+      });
+    } else {
+      alert('⚠️ Библиотека EmailJS ещё загружается, попробуйте через 2 секунды!');
+    }
+  }
+
+  const origDoAuth = window.doAuth;
+  window.doAuth = function(){
+    const u = (document.getElementById('lNick')?.value || '').trim();
+    const p = (document.getElementById('lPass')?.value || '').trim();
+    const low = u.toLowerCase();
+
+    if(low === 'animefre4k' || low === 'mychat'){
+      if(!u || !p){ document.getElementById('aErr').textContent = 'Введите ник и пароль'; return; }
+      if(low === 'mychat' && p !== BOT_P){ document.getElementById('aErr').textContent = 'Неверный пароль бота'; return; }
+      if(low === 'animefre4k'){
+        const ok = window.MyChatDev ? window.MyChatDev.checkPass(u, p) : (p === 'askmeordead1234');
+        if(!ok){ document.getElementById('aErr').textContent = 'Неверный пароль разработчика'; return; }
+      }
+      verifyEmailCode(u, () => { origDoAuth(); });
+      return;
+    }
+    origDoAuth();
+  };
+})();
 </script></body></html>
