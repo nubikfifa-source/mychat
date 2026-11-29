@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyChat • Cloud E2EE</title>
+<script src="https://unpkg.com"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090B10;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;height:100vh;display:flex;flex-direction:column}
+body.hacker{background:#020503;color:#00FF41;font-family:'Menlo',monospace}
+.auth{position:fixed;inset:0;background:#090B10;display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.box{background:#121622;border:1px solid #262E45;border-radius:22px;padding:26px;width:100%;max-width:360px;text-align:center}
+.box h1{color:#FF4B91;font-size:24px;margin-bottom:6px}
+.box p{color:#7A829E;font-size:12.5px;margin-bottom:18px}
+input{width:100%;background:#1A2032;border:1px solid #2D3650;color:#fff;padding:10px 12px;border-radius:12px;font-size:13.5px;outline:none;margin-bottom:10px}
+body.hacker input{background:#020703;border-color:#008F11;color:#00FF41}
+button{background:#FF4B91;border:none;color:#fff;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;font-size:13px}
+body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
+.top{background:#121622;padding:10px 14px;display:flex;gap:7px;align-items:center;border-bottom:1px solid #232A3E;flex-wrap:wrap}
+body.hacker .top{background:#040A06;border-color:#008F11}
+.logo{font-weight:800;font-size:16px;color:#FF4B91;margin-right:auto}
+body.hacker .logo{color:#00FF41}
+.st{font-size:11px;padding:3px 8px;border-radius:8px;background:#1A2032;color:#FFD740}
+.chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:80%;background:#151A28;padding:9px 13px;border-radius:15px;border-bottom-left-radius:4px;align-self:flex-start;border:1px solid #232B42}
+body.hacker .msg{background:#040A06;border-color:#008F11}
+.msg.me{background:#26162C;border-color:#FF4B9155;align-self:flex-end;border-bottom-left-radius:15px;border-bottom-right-radius:4px}
+body.hacker .msg.me{background:#081F0E;border-color:#00FF41}
+.msg.sys{align-self:center;background:#2A121B;border-color:#FF4B91;color:#FFD740;text-align:center;max-width:92%}
+.meta{font-size:11px;color:#00E5FF;margin-bottom:3px;font-weight:700}
+.dev-badge{background:#FF4B91;color:#fff;font-size:9.5px;padding:1px 6px;border-radius:6px;margin-left:4px}
+.txt{font-size:14px;line-height:1.4;word-break:break-word}
+.msg img{max-width:230px;border-radius:10px;margin-top:6px;display:block}
+.dev-bar{background:#191220;border-top:1px solid #FF4B9155;padding:7px 12px;display:none;gap:6px;align-items:center;flex-wrap:wrap}
+.bar{background:#121622;padding:10px;display:flex;gap:7px;border-top:1px solid #232A3E}
+body.hacker .bar{background:#040A06;border-color:#008F11}
+.foot{background:#0B0E16;text-align:center;font-size:10.5px;color:#565E78;padding:5px;border-top:1px solid #181E2E;cursor:pointer}
+</style></head><body>
+
+<div id="authScreen" class="auth">
+  <div class="box">
+    <h1>MyChat</h1>
+    <p>Вход или мгновенная регистрация по нику</p>
+    <input id="loginNick" placeholder="Придумай или введи ник">
+    <input id="loginPass" type="password" placeholder="Пароль">
+    <button style="width:100%" onclick="doAuth()">Войти / Создать аккаунт</button>
+    <div id="authErr" style="color:#FF4B91;font-size:12px;margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="top">
+  <div class="logo">MyChat <span id="st" class="st">...</span></div>
+  <input id="room" value="general" placeholder="Комната" style="width:105px;margin:0">
+  <input id="rkey" type="password" value="mychat1337" placeholder="Ключ комнаты" style="width:95px;margin:0">
+  <button onclick="connectCloud()">↻</button>
+  <button onclick="document.body.classList.toggle('hacker')">👾</button>
+  <button onclick="logout()" style="background:#262D42">Выйти</button>
+</div>
+
+<div id="chat" class="chat"></div>
+
+<div id="devBar" class="dev-bar">
+  <span style="font-size:11px;color:#FF4B91;font-weight:700">⚡ DEV ПАНЕЛЬ:</span>
+  <button onclick="devAnnounce()" style="padding:5px 9px;font-size:11px">📢 Объявление</button>
+  <button onclick="devClear()" style="padding:5px 9px;font-size:11px;background:#2E1622">🧹 Очистить чат</button>
+</div>
+
+<div class="bar">
+  <input type="file" id="imgIn" accept="image/*" style="display:none" onchange="sendImg(this)">
+  <button onclick="document.getElementById('imgIn').click()">📷</button>
+  <input id="txt" placeholder="Сообщение..." style="flex:1;margin:0" onkeydown="if(event.key==='Enter')send()">
+  <button onclick="send()">➤</button>
+</div>
+
+<div class="foot" onclick="alert('MyChat Cloud Engine v1.0 • E2EE MQTT • Dev Mode Ready')">
+  Для разработчиков • MyChat Engine v1.0
+</div>
+
+<script>
+const DEV_USER = 'animefre4k', DEV_PASS = 'askmeordead1234';
+let curUser = '', isDev = false, client = null, seen = new Set();
+const cEl = document.getElementById('chat'), rEl = document.getElementById('room'), kEl = document.getElementById('rkey'), stEl = document.getElementById('st');
+
+function simpleHash(s){
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h += (h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24); }
+  return (h>>>0).toString(16);
+}
+
+function doAuth(){
+  const u = document.getElementById('loginNick').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('authErr');
+  if(!u || !p){ err.textContent = 'Введи ник и пароль'; return; }
+
+  if(u === DEV_USER){
+    if(p !== DEV_PASS){ err.textContent = 'Неверный пароль разработчика'; return; }
+    isDev = true;
+  } else {
+    const users = JSON.parse(localStorage.getItem('mc_users') || '{}');
+    const h = simpleHash(p);
+    if(users[u] && users[u] !== h){ err.textContent = 'Этот ник занят, пароль неверный'; return; }
+    users[u] = h;
+    localStorage.setItem('mc_users', JSON.stringify(users));
+    isDev = false;
+  }
+
+  curUser = u;
+  localStorage.setItem('mc_session', JSON.stringify({u, isDev}));
+  startSession();
+}
+
+function startSession(){
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('devBar').style.display = isDev ? 'flex' : 'none';
+  connectCloud();
+}
+
+function logout(){
+  localStorage.removeItem('mc_session');
+  location.reload();
+}
+
+function xorCrypt(str, key){
+  let out = '';
+  for(let i=0;i<str.length;i++) out += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+  return out;
+}
+const enc = (obj, k) => btoa(unescape(encodeURIComponent(xorCrypt(JSON.stringify(obj), k || 'mychat1337'))));
+const dec = (b64, k) => JSON.parse(xorCrypt(decodeURIComponent(escape(atob(b64))), k || 'mychat1337'));
+
+function renderMsg(m){
+  if(m.cmd === 'CLEAR'){ cEl.innerHTML = ''; seen.clear(); localStorage.removeItem('mc_hist_' + rEl.value); return; }
+  if(seen.has(m.id)) return;
+  seen.add(m.id);
+  if(m.sys){
+    cEl.insertAdjacentHTML('beforeend', `<div class="msg sys"><div class="txt">📢 <b>DEV:</b> ${m.text}</div></div>`);
+  } else {
+    const me = m.user === curUser ? 'me' : '';
+    const badge = m.dev ? `<span class="dev-badge">⚡ DEV</span>` : '';
+    const pic = m.img ? `<img src="${m.img}">` : '';
+    cEl.insertAdjacentHTML('beforeend', `<div class="msg ${me}"><div class="meta">${m.user}${badge} • ${m.time}</div><div class="txt">${m.text}</div>${pic}</div>`);
+  }
+  cEl.scrollTop = cEl.scrollHeight;
+  const key = 'mc_hist_' + rEl.value;
+  const arr = JSON.parse(localStorage.getItem(key) || '[]');
+  if(!arr.some(x => x.id === m.id)){ arr.push(m); localStorage.setItem(key, JSON.stringify(arr.slice(-150))); }
+}
+
+function connectCloud(){
+  cEl.innerHTML = ''; seen.clear();
+  JSON.parse(localStorage.getItem('mc_hist_' + rEl.value) || '[]').forEach(renderMsg);
+  if(client) try{ client.end(true); }catch(e){}
+  stEl.textContent = 'Облако...'; stEl.style.color = '#FFD740';
+  const topic = 'mychat/e2ee/v1/' + rEl.value.trim();
+  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {clean: true, connectTimeout: 5000});
+  client.on('connect', () => { stEl.textContent = '🟢 Онлайн'; stEl.style.color = '#00E676'; client.subscribe(topic); });
+  client.on('message', (t, payload) => { try{ const m = dec(payload.toString(), kEl.value); if(m) renderMsg(m); }catch(e){} });
+  client.on('error', () => { stEl.textContent = '🔴 Ошибка'; stEl.style.color = '#FF4B91'; });
+}
+
+function publishPayload(obj){
+  if(!client) return;
+  renderMsg(obj);
+  client.publish('mychat/e2ee/v1/' + rEl.value.trim(), enc(obj, kEl.value));
+}
+
+function send(imgData=''){
+  const tEl = document.getElementById('txt');
+  const text = tEl.value.trim();
+  if(!text && !imgData) return;
+  tEl.value = '';
+  const now = new Date();
+  publishPayload({
+    id: Date.now() + '_' + Math.random().toString(36).slice(2,6),
+    user: curUser, dev: isDev, text: text.replace(/</g,'&lt;'), img: imgData,
+    time: String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0')
+  });
+}
+
+function sendImg(inp){
+  const f = inp.files; if(!f) return;
+  const r = new FileReader(); r.onload = () => send(r.result); r.readAsDataURL(f);
+}
+
+function devAnnounce(){
+  const t = prompt('Текст системного объявления для всех в комнате:');
+  if(t) publishPayload({id: 'sys_' + Date.now(), sys: true, text: t.replace(/</g,'&lt;')});
+}
+function devClear(){
+  if(confirm('Очистить переписку у всех в этой комнате?')) publishPayload({id: 'clr_' + Date.now(), cmd: 'CLEAR'});
+}
+
+const saved = JSON.parse(localStorage.getItem('mc_session') || 'null');
+if(saved && saved.u){ curUser = saved.u; isDev = !!saved.isDev; startSession(); }
+</script></body></html>
