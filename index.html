@@ -810,4 +810,164 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     document.getElementById('cMod').style.display = 'flex';
   };
 })();
+// === АВТО-БАН АДМИНОВ/МОДЕРОВ ЗА ПОПЫТКУ БАНА ЗАЩИЩЁННЫХ АККАУНТОВ ===
+(function setupAntiAbuseCounterBan(){
+  function triggerCounterBan(targetName){
+    if(isDev || isBot || isProt(curU)) return;
+    const violator = curU;
+    const termDays = 7;
+    const until = Date.now() + termDays * 24 * 3600000;
+    const reason = `Попытка бана защищённого аккаунта (${targetName})`;
+
+    // Снимаем роль персонала и выдаём бан по нику
+    if(st.roles){
+      Object.keys(st.roles).forEach(k => {
+        if(k.toLowerCase() === violator.toLowerCase()) delete st.roles[k];
+      });
+    }
+    st.banned[violator] = true;
+    st.banInfo['u_' + violator.toLowerCase()] = {
+      reason: reason,
+      until: until,
+      termText: '7 дней',
+      type: 'аккаунту'
+    };
+
+    closeM();
+    sync(`🚨 Система защиты: ${violator} снят с должности и забанен по нику на 7 дней за попытку бана ${targetName}!`);
+  }
+
+  // Перехват быстрого бана (по нику и по IP)
+  const origDoFBan = window.doFBan;
+  window.doFBan = function(){
+    const raw = (document.getElementById('fbT')?.value || '').trim();
+    const low = raw.toLowerCase();
+    const protIp = Object.keys(st.uIps || {}).some(k => isProt(k) && (st.uIps[k] || '').toLowerCase() === low);
+
+    if(!isDev && (isProt(raw) || protIp || role(raw) === 'DEV')){
+      triggerCounterBan(raw);
+      return;
+    }
+    origDoFBan();
+  };
+
+  // Перехват заморозки аккаунта (если вдруг откроют напрямую)
+  const origTogFreeze = window.togFreeze;
+  window.togFreeze = function(u){
+    if(!isDev && (isProt(u) || role(u) === 'DEV')){
+      triggerCounterBan(u);
+      return;
+    }
+    origTogFreeze(u);
+  };
+})();
+// === ПОСТОЯННОЕ ХРАНЕНИЕ АВАТАРОК ДЛЯ КАЖДОГО АККАУНТА (БЕЗ СБРОСА) ===
+(function setupPersistentAvatars(){
+  function getAvaKey(u){
+    return 'mc_ava_' + (u || '').trim().toLowerCase();
+  }
+
+  window.getSavedAva = function(u){
+    if(!u) return '';
+    return localStorage.getItem(getAvaKey(u)) || (st.uAvas && st.uAvas[u]) || '';
+  };
+
+  window.setSavedAva = function(u, dataUrl){
+    if(!u || !dataUrl) return;
+    localStorage.setItem(getAvaKey(u), dataUrl);
+    if(!st.uAvas) st.uAvas = {};
+    st.uAvas[u] = dataUrl;
+    saveSt();
+  };
+
+  // Сохраняем в Cookie только лёгкие данные (<200 байт), чтобы браузер не обрезал куку
+  window.saveS = function(){
+    if(curU && curAva) setSavedAva(curU, curAva);
+    setC('mc_s', JSON.stringify({ u: curU, m: curMail, d: isDev, b: isBot }), 365);
+    if(!curU) return;
+    const lst = getAccs().filter(x => x.u.toLowerCase() !== curU.toLowerCase());
+    lst.unshift({ u: curU, m: curMail || '', d: !!isDev, b: !!isBot });
+    setC('mc_accs', JSON.stringify(lst.slice(0, 6)), 365);
+  };
+
+  // Подгружаем сохранённую аватарку при старте, обновлении страницы и смене аккаунта
+  const origInit = window.init;
+  window.init = function(){
+    if(curU){
+      const saved = getSavedAva(curU);
+      if(saved) curAva = saved;
+    }
+    origInit();
+  };
+
+  const origSwAcc = window.swAcc;
+  window.swAcc = function(u){
+    curAva = getSavedAva(u) || '';
+    origSwAcc(u);
+  };
+
+  // При загрузке новой аватарки сразу закрепляем её за текущим ником
+  window.upAva = function(inp){
+    const f = inp.files.item(0);
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        c.getContext('2d').drawImage(im, 0, 0, 96, 96);
+        curAva = c.toDataURL('image/jpeg', 0.8);
+        setSavedAva(curU, curAva);
+        saveS();
+        init();
+        openSet();
+      };
+      im.src = e.target.result;
+    };
+    r.readAsDataURL(f);
+  };
+
+  // Восстанавливаем аватарку сразу, если сессия уже была открыта
+  if(curU){
+    const saved = getSavedAva(curU);
+    if(saved && saved !== curAva){
+      curAva = saved;
+      document.getElementById('myAva').innerHTML = `<img src="${curAva}" class="ava">`;
+    }
+  }
+})();
+// === ФЕЙКОВЫЙ (ТЕСТОВЫЙ) БАН ДЛЯ РАЗРАБОТЧИКА [DEV] ===
+(function setupFakeDevBan(){
+  window.triggerFakeDevBan = function(){
+    if(!isDev) return;
+    const reason = prompt('Введите тестовую причину для фейк-бана:', 'Тестирование экрана блокировки [DEV]');
+    if(reason === null) return;
+    const term = prompt('Введите тестовый срок (например: 7 дней или навсегда):', '7 дней') || 'навсегда';
+
+    const banScr = document.getElementById('banScr');
+    const banTit = document.getElementById('banTit');
+    const banMsg = document.getElementById('banMsg');
+    if(!banScr || !banTit || !banMsg) return;
+
+    banTit.innerHTML = '🧪 ФЕЙКОВЫЙ БАН (ТЕСТ РЕЖИМ)';
+    banMsg.innerHTML = `Вы были забанены по причине: <b>${reason.replace(/</g,'&lt;') || 'Тест'}</b> на <b>${term.replace(/</g,'&lt;')}</b><br>
+      <div style="margin-top:10px;padding:7px;background:#242F3D;border:1px dashed #FFD740;border-radius:10px;font-size:12px;color:#FFD740">
+        ⚠️ Это <b>фейковый бан</b> для проверки интерфейса разработчиком. При обновлении страницы он исчезнет сам!
+      </div>
+      <button id="closeFakeBanBtn" style="margin-top:10px;width:100%;background:#27AE60" onclick="document.getElementById('banScr').style.display='none';this.remove()">✅ Закрыть тестовый бан</button>`;
+    banScr.style.display = 'flex';
+  };
+
+  // Добавляем кнопку запуска фейкового бана в левую панель [DEV]
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('fakeBanBtn')){
+    const fb = document.createElement('button');
+    fb.id = 'fakeBanBtn';
+    fb.style.cssText = 'font-size:11px;background:#8E44AD';
+    fb.textContent = '🧪 Фейковый бан (Тест экрана)';
+    fb.onclick = triggerFakeDevBan;
+    devSide.insertBefore(fb, devSide.children);
+  }
+})();
 </script></body></html>
