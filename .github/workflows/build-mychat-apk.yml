@@ -29,7 +29,9 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
               <application
                   android:label="MyChat"
                   android:icon="@drawable/ic_launcher"
@@ -42,6 +44,7 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <service android:name=".ChatPushService" android:foregroundServiceType="dataSync" android:exported="false" />
               </application>
           </manifest>"""
           os.makedirs("app/src/main/res/drawable", exist_ok=True)
@@ -57,7 +60,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: gradle assembleDebug
+      - run: gradle assembleDebug --stacktrace
 
       - name: Upload MyChat APK
         uses: actions/upload-artifact@v4
