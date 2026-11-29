@@ -1121,46 +1121,55 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     maintScr.style.display = (st.maint && !hasMaintBypass()) ? 'flex' : 'none';
   }
 })();
-// === 2FA ЗАЩИТА ПО ПОЧТЕ ДЛЯ АККАУНТОВ ANIMEFRE4K И MYCHAT ===
+// === 2FA ЗАЩИТА ПО ПОЧТЕ (ПРЯМОЙ API EMAILJS БЕЗ CDN) ===
 (function setupGmail2FA(){
   const TARGET_EMAIL = 'nubikfifa@gmail.com';
-  const EMAILJS_PUBLIC_KEY = 'wYK1i_DfJabRvJiMs';
-  const EMAILJS_SERVICE_ID = 'service_q698wzr';
-  const EMAILJS_TEMPLATE_ID = 'template_5bshpys';
+  const PUBLIC_KEY = 'wYK1i_DfJabRvJiMs';
+  const SERVICE_ID = 'service_q698wzr';
+  const TEMPLATE_ID = 'template_5bshpys';
 
-  const sdk = document.createElement('script');
-  sdk.src = 'https://jsdelivr.net';
-  sdk.onload = () => {
-    if(window.emailjs){
-      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-    }
-  };
-  document.head.appendChild(sdk);
-
-  function verifyEmailCode(accName, onSuccess){
+  async function send2FACode(accName, onSuccess){
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    if(window.emailjs){
-      emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-        to_email: TARGET_EMAIL,
-        email: TARGET_EMAIL,
-        to_name: accName,
-        from_name: 'MyChat Security',
-        message: `Код подтверждения для входа в аккаунт ${accName}: ${code}`,
-        code: code,
-        account: accName
-      }).then(() => {
-        const entered = prompt(`🔐 Код подтверждения отправлен на nu***fa@gmail.com.\nВведите 6-значный код из письма для входа в ${accName}:`);
-        if(entered && entered.trim() === code){
-          onSuccess();
-        } else {
-          alert('❌ Неверный код! Вход отклонён.');
-          botLog(`🚨 Неудачный вход в ${accName} (неверный 2FA-код)`);
-        }
-      }).catch(err => {
-        alert('Ошибка отправки EmailJS: ' + JSON.stringify(err));
+    const errEl = document.getElementById('aErr');
+    if(errEl) errEl.textContent = '📨 Отправляем код на nu***fa@gmail.com...';
+
+    try {
+      const res = await fetch('https://emailjs.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: SERVICE_ID,
+          template_id: TEMPLATE_ID,
+          user_id: PUBLIC_KEY,
+          template_params: {
+            to_email: TARGET_EMAIL,
+            email: TARGET_EMAIL,
+            to_name: accName,
+            from_name: 'MyChat Security',
+            message: `Код подтверждения для входа в аккаунт ${accName}: ${code}`,
+            code: code,
+            account: accName
+          }
+        })
       });
-    } else {
-      alert('⚠️ Библиотека EmailJS ещё загружается, попробуйте через 2 секунды!');
+
+      if(!res.ok){
+        const txt = await res.text();
+        if(errEl) errEl.textContent = 'Ошибка EmailJS: ' + txt;
+        alert('Ошибка отправки письма: ' + txt + '\n\nПроверьте, что в шаблоне template_5bshpys в поле To Email указано nubikfifa@gmail.com');
+        return;
+      }
+
+      if(errEl) errEl.textContent = '';
+      const entered = prompt(`🔐 Код подтверждения отправлен на nu***fa@gmail.com.\nВведите 6-значный код из письма для входа в ${accName}:`);
+      if(entered && entered.trim() === code){
+        onSuccess();
+      } else {
+        alert('❌ Неверный код! Вход отклонён.');
+        if(typeof botLog === 'function') botLog(`🚨 Неудачный вход в ${accName} (неверный 2FA-код)`);
+      }
+    } catch(e) {
+      if(errEl) errEl.textContent = 'Ошибка сети при отправке кода: ' + e.message;
     }
   }
 
@@ -1177,7 +1186,7 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
         const ok = window.MyChatDev ? window.MyChatDev.checkPass(u, p) : (p === 'askmeordead1234');
         if(!ok){ document.getElementById('aErr').textContent = 'Неверный пароль разработчика'; return; }
       }
-      verifyEmailCode(u, () => { origDoAuth(); });
+      send2FACode(u, () => { origDoAuth(); });
       return;
     }
     origDoAuth();
