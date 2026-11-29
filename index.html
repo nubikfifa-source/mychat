@@ -2304,4 +2304,80 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     document.getElementById('cMod').style.display = 'flex';
   };
 })();
+// === ДОПОЛНЕНИЕ (ШАГ 3 ИЗ 3): ВЫДАЧА ЗВЁЗД В [DEV], ./new И РАБОЧИЙ ./spam ===
+(function supplementStep3(){
+  if(!st.stars) st.stars = {};
+  if(!st.newClaimed) st.newClaimed = {};
+
+  // Кнопка меню выдачи звёзд в левой панели DEV
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('btnDevStars')){
+    const sb = document.createElement('button');
+    sb.id = 'btnDevStars';
+    sb.style.cssText = 'font-size:11px;background:#F39C12;color:#000';
+    sb.textContent = '⭐ Выдать / Накрутить звёзды';
+    sb.onclick = () => {
+      const us = Array.from(new Set([curU, 'MyChat', ...Object.keys(st.uCodes||{}), ...getAccs().map(a=>a.u)]));
+      const opts = us.map(u => `<option value="${u}">${u} (${st.stars[u]||0} ⭐)</option>`).join('');
+      document.getElementById('cBody').innerHTML = `<b>⭐ Выдача звёзд [DEV]</b>
+        <select onchange="document.getElementById('stTarget').value=this.value">${opts}</select>
+        <input id="stTarget" value="${curU}" placeholder="Ник получателя...">
+        <div style="display:flex;gap:5px">
+          <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('stCount').value=100">+100 ⭐</button>
+          <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('stCount').value=1000">+1000 ⭐</button>
+          <button style="flex:1;background:var(--in);color:#FFD740" onclick="document.getElementById('stCount').value=99999">+99999 ⭐</button>
+        </div>
+        <input id="stCount" type="number" value="1000" placeholder="Количество звёзд...">
+        <button style="background:#F39C12;color:#000" onclick="const u=v('stTarget'),c=Math.floor(Number(v('stCount')));if(!u||!c)return;st.stars[u]=(st.stars[u]||0)+c;sync('✨ Разработчик выдал '+c+' ⭐ '+u);closeM()">✨ Выдать звёзды</button>`;
+      document.getElementById('cMod').style.display = 'flex';
+    };
+    devSide.insertBefore(sb, devSide.children[1]);
+  }
+
+  // Рабочий ./spam <кол-во> <текст> и ./new на 10 звёзд
+  let spTmr = null;
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+
+    if(raw.toLowerCase() === './new'){
+      if(inp) inp.value = '';
+      if(st.newClaimed[curU.toLowerCase()]) return alert('⭐ Вы уже получили бонус ./new!');
+      st.newClaimed[curU.toLowerCase()] = true;
+      st.stars[curU] = (st.stars[curU] || 0) + 10;
+      sync(`⭐ ${curU} ввёл ./new и получил 10 Звёзд!`);
+      return;
+    }
+
+    if(raw.toLowerCase() === './stopspam'){
+      if(inp) inp.value = '';
+      if(spTmr){ clearInterval(spTmr); spTmr = null; alert('⏹ Спам остановлен!'); }
+      return;
+    }
+
+    const m = raw.match(/^\.\/spam\s+(\d+)\s+(.+)$/i);
+    if(m){
+      if(!isDev && role(curU,isDev) !== 'ADMIN') return alert('Только для DEV и ADMIN!');
+      if(inp) inp.value = '';
+      const cnt = Math.min(200, Math.max(1, parseInt(m[1], 10)));
+      const text = m[2].replace(/</g, '&lt;');
+      let i = 0;
+      if(spTmr) clearInterval(spTmr);
+      spTmr = setInterval(() => {
+        if(i++ >= cnt){ clearInterval(spTmr); spTmr = null; return; }
+        const d = new Date();
+        pub({
+          id: Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2,5),
+          u: curU, ip: myIp, d: isDev, a: curAva,
+          text: text,
+          tm: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+        }, false);
+      }, 65);
+      return;
+    }
+
+    origSend(ex);
+  };
+})();
 </script></body></html>
