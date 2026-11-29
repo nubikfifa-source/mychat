@@ -2,6 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyChat • Telegram Style</title>
 <script src="https://unpkg.com"></script>
+<script src="dev_auth.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0E1621;--side:#17212B;--top:#17212B;--in:#242F3D;--msg:#182533;--me:#2B5278;--acc:#5288C1;--txt:#FFFFFF;--sub:#7F91A4;--brd:#0B1118}
@@ -64,7 +65,6 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
     <button onclick="devClear()" style="font-size:11.5px;background:#922B21">🧹 Очистить чат</button>
   </div>
 </div>
-
 <div class="main">
   <div class="top">
     <button class="menu-btn" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -89,21 +89,22 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
 
 <div id="ctxModal" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="ctxBody"></div></div>
 <div id="setModal" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="setBody"></div></div>
+
 <script>
-const DEV_U='animefre4k', DEV_P='askmeordead1234';
 let curU='', isDev=false, client=null, seen=new Set(), curRoom='general', recMedia=null, recChunks=[], lastSent=0;
 let state = JSON.parse(localStorage.getItem('mc_state') || '{"roles":{},"muted":{},"banned":{},"verified":{},"owner":"","antispam":false,"pin":null}');
 let rooms = JSON.parse(localStorage.getItem('mc_rooms') || '["general","brawl-3prime","offtop"]');
 
 const saveState = () => localStorage.setItem('mc_state', JSON.stringify(state));
-const getRole = u => u === DEV_U ? 'DEV' : (state.roles[u] || 'USER');
+const getRole = u => (window.MyChatDev && u === window.MyChatDev.DEV_LOGIN) ? 'DEV' : (state.roles[u] || 'USER');
 const hash = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);} return (h>>>0).toString(16); };
 
-function doAuth(){
+async function doAuth(){
   const u=document.getElementById('lNick').value.trim(), p=document.getElementById('lPass').value.trim(), err=document.getElementById('aErr');
   if(!u||!p){ err.textContent='Введите ник и пароль'; return; }
-  if(u===DEV_U){
-    if(p!==DEV_P){ err.textContent='Неверный пароль разработчика'; return; }
+  if(window.MyChatDev && u===window.MyChatDev.DEV_LOGIN){
+    const ok = await window.MyChatDev.verify(u, p);
+    if(!ok){ err.textContent='Доступ запрещён: неверный ключ разработчика'; return; }
     isDev=true;
   } else {
     const db=JSON.parse(localStorage.getItem('mc_users')||'{}');
@@ -146,7 +147,6 @@ function switchRoom(r){
   document.getElementById('side').classList.remove('open');
   renderRooms(); connectCloud();
 }
-
 function connectCloud(){
   const cEl=document.getElementById('chat'); cEl.innerHTML=''; seen.clear();
   JSON.parse(localStorage.getItem('mc_h_'+curRoom)||'[]').forEach(renderMsg);
@@ -206,7 +206,7 @@ function send(extra={}){
   pub({id:Date.now()+'_'+Math.random().toString(36).slice(2,5), user:curU, text:text.replace(/</g,'&lt;'), time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), ...extra});
 }
 
-function sendImg(inp){ const f=inp.files; if(!f)return; const r=new FileReader(); r.onload=()=>send({img:r.result}); r.readAsDataURL(f); }
+function sendImg(inp){ const f=inp.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>send({img:r.result}); r.readAsDataURL(f); }
 
 async function toggleCircle(){
   const btn=document.getElementById('recBtn');
@@ -261,8 +261,10 @@ function openSettings(){
     <button onclick="setTheme('dark')">🌙 Тёмная тема TG</button>
     <button onclick="setTheme('light')">☀️ Светлая тема TG</button>
     ${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTheme(\'hacker\')">👾 Хакерская тема (DEV)</button>':''}
-🚪 Выйти из аккаунта`;
-document.getElementById('setModal').style.display='flex';
+    <button style="background:#566573" onclick="localStorage.removeItem('mc_sess');location.reload()">🚪 Выйти из аккаунта</button>`;
+  document.getElementById('setModal').style.display='flex';
 }
+
 const s = JSON.parse(localStorage.getItem('mc_sess')||'null');
-if(s && s.u){ curU=s.u; isDev=(s.u===DEV_U && !!s.isDev); initApp(); }
+if(s && s.u){ curU=s.u; isDev=(window.MyChatDev && s.u===window.MyChatDev.DEV_LOGIN && !!s.isDev); initApp(); }
+</script></body></html>
