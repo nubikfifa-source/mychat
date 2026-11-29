@@ -633,4 +633,130 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
     document.getElementById('myTop').innerHTML = `${getPrefixHtml(role(curU))}${curU}`;
   }
 })();
+// === ПАНЕЛЬ КОМАНД ПЕРСОНАЛА + РАЗДЕЛЬНЫЕ ЧАТЫ АККАУНТОВ + ЗАЩИТА СИСТЕМНОГО ЧАТА ===
+(function setupStaffCommandsAndPrivateRooms(){
+  // 1. Раздельные чаты для каждого аккаунта + старт только с "Системные уведомления"
+  function getRoomKey(){
+    return 'mc_rms_' + (curU ? curU.toLowerCase() : 'guest');
+  }
+
+  function loadUserRooms(){
+    const k = getRoomKey();
+    let list = JSON.parse(localStorage.getItem(k) || 'null');
+    if(!list){
+      list = [{ id: SYS_ID, t: '🔔 Системные уведомления', tp: 'dm' }];
+      localStorage.setItem(k, JSON.stringify(list));
+    }
+    if(!list.some(r => r.id === SYS_ID)){
+      list.unshift({ id: SYS_ID, t: '🔔 Системные уведомления', tp: 'dm' });
+      localStorage.setItem(k, JSON.stringify(list));
+    }
+    rms = list;
+    if(!rms.some(r => r.id === curId)){
+      curId = SYS_ID;
+      curTit = '🔔 Системные уведомления';
+    }
+  }
+
+  // Перехватываем сохранение комнат в персональный ключ аккаунта
+  const origAddDm = window.addDm;
+  window.addDm = function(){
+    origAddDm();
+    localStorage.setItem(getRoomKey(), JSON.stringify(rms));
+  };
+
+  const origAddGr = window.addGr;
+  window.addGr = function(){
+    origAddGr();
+    localStorage.setItem(getRoomKey(), JSON.stringify(rms));
+  };
+
+  // 2. Блокировка отправки сообщений в "Системные уведомления" для всех, кроме DEV и бота
+  const origSwRoom = window.swRoom;
+  window.swRoom = function(id, t){
+    origSwRoom(id, t);
+    const bar = document.querySelector('.bar');
+    const txtIn = document.getElementById('txt');
+    const canWriteSys = isDev || isBot || (curU && curU.toLowerCase() === 'mychat');
+    if(id === SYS_ID && !canWriteSys){
+      if(txtIn){ txtIn.disabled = true; txtIn.placeholder = '🔒 В этот чат пишут только бот MyChat и [DEV]'; }
+      if(bar) bar.querySelectorAll('button').forEach(b => b.disabled = true);
+    } else {
+      if(txtIn){ txtIn.disabled = false; txtIn.placeholder = 'Сообщение...'; }
+      if(bar) bar.querySelectorAll('button').forEach(b => b.disabled = false);
+    }
+  };
+
+  const origSend = window.send;
+  window.send = function(ex={}){
+    if(curId === SYS_ID && !isDev && !isBot && curU.toLowerCase() !== 'mychat'){
+      alert('🔒 В чат «Системные уведомления» могут писать только бот MyChat и разработчик!');
+      return;
+    }
+    origSend(ex);
+  };
+
+  // 3. Панель команд для ADMIN, MODER и JR_MODER
+  let staffBox = document.getElementById('staffSide');
+  if(!staffBox){
+    staffBox = document.createElement('div');
+    staffBox.id = 'staffSide';
+    staffBox.style.cssText = 'padding:9px;border-top:1px solid var(--brd);display:none;flex-direction:column;gap:5px';
+    const sideEl = document.getElementById('side');
+    if(sideEl) sideEl.appendChild(staffBox);
+  }
+
+  window.updateStaffPanel = function(){
+    const r = role(curU, isDev);
+    const tDevBtn = document.getElementById('tDev');
+    if(isDev || r === 'USER'){
+      staffBox.style.display = 'none';
+      if(tDevBtn && !isDev) tDevBtn.style.display = 'none';
+      return;
+    }
+    staffBox.style.display = 'flex';
+    if(tDevBtn){
+      tDevBtn.style.display = 'inline-block';
+      tDevBtn.style.background = r === 'ADMIN' ? '#D35400' : '#27AE60';
+      tDevBtn.textContent = `🛡 ${r}`;
+      tDevBtn.onclick = () => openFastBan();
+    }
+    let btns = `<div style="font-size:10px;color:#FFD700;font-weight:700">🛡 ПАНЕЛЬ ПЕРСОНАЛА [${r}]</div>
+      <button onclick="openFastBan()" style="font-size:11px;background:#E74C3C">🔨 Забанить игрока</button>`;
+    if(r === 'ADMIN' || r === 'MODER'){
+      btns += `<button onclick="purgeBad()" style="font-size:11px;background:#16A085">🛡 Зачистить скам / 18+</button>`;
+    }
+    if(r === 'ADMIN'){
+      btns += `<button onclick="let t=prompt('Объявление от Админа:');if(t)pub({id:'s'+Date.now(),sys:1,text:'[ADMIN '+curU+']: '+t.replace(/</g,'&lt;')})" style="font-size:11px;background:#D35400">📢 Объявление</button>
+      <button onclick="if(confirm('Очистить чат?'))pub({cmd:'CLR'})" style="font-size:11px;background:#922B21">🧹 Очистить чат</button>`;
+    }
+    staffBox.innerHTML = btns;
+  };
+
+  // Перехват инициализации и входящих приглашений в ЛС для конкретного аккаунта
+  const origInit = window.init;
+  window.init = function(){
+    loadUserRooms();
+    origInit();
+    updateStaffPanel();
+    swRoom(curId, curTit);
+  };
+
+  const origOnPkt = window.onPkt;
+  window.onPkt = function(m){
+    origOnPkt(m);
+    if(m && m.cmd === 'ST') updateStaffPanel();
+  };
+
+  // Сохранение входящих приглашений в личный список текущего аккаунта
+  setInterval(() => {
+    if(curU && rms) localStorage.setItem(getRoomKey(), JSON.stringify(rms));
+  }, 2000);
+
+  if(curU){
+    loadUserRooms();
+    updateStaffPanel();
+    swRoom(curId, curTit);
+  }
+})();
 </script></body></html>
