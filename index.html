@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyChat • Telegram Web Style</title>
 <script src="https://unpkg.com"></script>
-<script src="dev_auth.js?v=3"></script>
+<script src="dev_auth.js?v=5"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0E1621;--side:#17212B;--top:#17212B;--in:#242F3D;--msg:#182533;--me:#2B5278;--acc:#5288C1;--txt:#FFFFFF;--sub:#7F91A4;--brd:#0B1118;--fsize:14px}
@@ -35,6 +35,7 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
 .meta{font-size:11.5px;color:var(--acc);font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .bdg{font-size:9.5px;padding:1px 5px;border-radius:5px;color:#fff}
 .b-dev{background:#FF4B91}.b-adm{background:#E67E22}.b-mod{background:#2ECC71}.b-own{background:#9B59B6}.b-ver{color:#00E5FF;font-size:12px}
+.b-gold{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#FFD700,#FFA000);color:#000;font-size:10px;font-weight:900;box-shadow:0 0 6px #FFD70088}
 .circle-vid{width:190px;height:190px;border-radius:50%;object-fit:cover;border:3px solid var(--acc);margin-top:4px;display:block}
 .bar{background:var(--top);padding:10px;display:flex;gap:8px;align-items:center;border-top:1px solid var(--brd)}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:80;padding:16px}
@@ -68,12 +69,12 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
     <button onclick="openSettings()" style="background:var(--in);color:var(--txt);padding:7px 10px">⚙</button>
   </div>
   <div style="padding:8px;display:flex;gap:6px">
-    <input id="newRoom" placeholder="Создать чат или группу..." style="padding:8px 10px;font-size:12.5px">
+    <input id="newRoom" placeholder="Создать чат или группу..." style="padding:8px 10px;font-size:12.5px" onkeydown="if(event.key==='Enter')addRoom()">
     <button onclick="addRoom()" style="padding:8px 12px">+</button>
   </div>
   <div id="roomList" class="rooms"></div>
   <div id="devSide" style="padding:10px;border-top:1px solid var(--brd);display:none;flex-direction:column;gap:5px;max-height:48vh;overflow-y:auto">
-    <div style="font-size:10.5px;color:#FF4B91;font-weight:700">⚡ ПАНЕЛЬ РАЗРАБОТЧИКА (DEV)</div>
+    <div style="font-size:10.5px;color:#FFD700;font-weight:700">⚡ ПАНЕЛЬ РАЗРАБОТЧИКА [DEV]</div>
     <button onclick="openDevManager()" style="font-size:11.5px;background:#FF4B91">🎭 Роли / Баны / Мьюты</button>
     <button onclick="claimOwner()" style="font-size:11.5px;background:#6C3483">👑 Стать владельцем чата</button>
     <button onclick="toggleAntispam()" id="asBtn" style="font-size:11.5px;background:#1F618D">🛡 Антиспам: ВЫКЛ</button>
@@ -110,18 +111,19 @@ body.hacker button{background:#06140A;border:1px solid #00FF41;color:#00FF41}
 <div id="setModal" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="setBody"></div></div>
 
 <script>
-let curU='', curMail='', curAva='', isDev=false, client=null, seen=new Set(), curRoom='Общий чат', recMedia=null, recChunks=[], lastSent=0;
+let curU='', curMail='', curAva='', isDev=false, client=null, seen=new Set(), curRoom='Общий чат', recMedia=null, recChunks=[], lastSent=0, brokerIdx=0;
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://://hivemq.com'];
 let state = JSON.parse(localStorage.getItem('mc_state') || '{"roles":{},"muted":{},"banned":{},"verified":{},"owner":"","antispam":false,"locked":false,"pin":null}');
 let rooms = JSON.parse(localStorage.getItem('mc_rooms') || '["Общий чат","Brawl Stars 3 Прайм","Флудилка"]');
 
 function setCookie(n, v, d=365){ document.cookie=`${n}=${encodeURIComponent(v)};expires=${new Date(Date.now()+d*864e5).toUTCString()};path=/;SameSite=Lax`; localStorage.setItem(n,v); }
-function getCookie(n){ const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[1]):localStorage.getItem(n); }
+function getCookie(n){ const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m.at(1)):localStorage.getItem(n); }
 function delCookie(n){ document.cookie=`${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`; localStorage.removeItem(n); }
 if(!getCookie('mc_cookie_ok')) document.getElementById('cookieBar').style.display='flex';
 function acceptCookies(){ setCookie('mc_cookie_ok','1'); document.getElementById('cookieBar').style.display='none'; }
 
 const saveState = () => localStorage.setItem('mc_state', JSON.stringify(state));
-const getRole = u => (u.toLowerCase() === 'animefre4k') ? 'DEV' : (state.roles[u] || 'USER');
+const getRole = (u, msgDev=false) => (msgDev || u.toLowerCase() === 'animefre4k') ? 'DEV' : (state.roles[u] || 'USER');
 const hash = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);} return (h>>>0).toString(16); };
 
 function doAuth(){
@@ -143,15 +145,13 @@ function doAuth(){
     db[u]=hash(p); localStorage.setItem('mc_users',JSON.stringify(db)); isDev=false; curU=u; curMail=m;
     if(getCookie('mc_theme')==='hacker') setTheme('dark');
     saveSess(); initApp();
-  } catch(e) {
-    document.getElementById('aErr').textContent = 'Ошибка: ' + e.message;
-  }
+  } catch(e) { document.getElementById('aErr').textContent = 'Ошибка: ' + e.message; }
 }
 
 function googleAuth(){
   const gMail = prompt('Введите ваш Google Email (например, player@gmail.com):');
   if(!gMail || !gMail.includes('@')) return;
-  const nick = gMail.split('@')[0];
+  const nick = gMail.split('@').at(0);
   if(nick.toLowerCase() === 'animefre4k') return alert('Для входа разработчика используйте стандартную форму!');
   curU = nick; curMail = gMail.trim(); isDev = false;
   if(getCookie('mc_theme')==='hacker') setTheme('dark');
@@ -164,7 +164,7 @@ function initApp(){
   document.getElementById('authScreen').style.display='none';
   document.getElementById('devSide').style.display = isDev ? 'flex' : 'none';
   document.getElementById('topDevBtn').style.display = isDev ? 'inline-block' : 'none';
-  document.getElementById('myNickTop').textContent = curU;
+  document.getElementById('myNickTop').innerHTML = isDev ? `<span style="color:#FF4B91">[DEV]</span> ${curU} <span class="b-gold">✔</span>` : curU;
   renderMyAva();
   setTheme(getCookie('mc_theme') || 'dark');
   applyPrefs();
@@ -173,7 +173,7 @@ function initApp(){
 
 function renderMyAva(){
   const el = document.getElementById('myAvaWrap');
-  const ch = (curU && curU[0]) ? curU[0].toUpperCase() : 'U';
+  const ch = (curU && curU.length > 0) ? curU.charAt(0).toUpperCase() : 'U';
   el.innerHTML = curAva ? `<img src="${curAva}" class="ava">` : `<div class="ava">${ch}</div>`;
 }
 
@@ -184,31 +184,43 @@ function setTheme(t){
 }
 
 function applyPrefs(){
-  const fs = getCookie('mc_fsize') || '14px';
-  document.documentElement.style.setProperty('--fsize', fs);
+  document.documentElement.style.setProperty('--fsize', getCookie('mc_fsize') || '14px');
   const wp = getCookie('mc_wp') || 'none';
-  const ma = document.getElementById('mainArea');
-  ma.style.backgroundImage = wp==='space' ? 'radial-gradient(circle at 20% 20%, #1b2838 0%, #090d14 100%)' : (wp==='neon' ? 'linear-gradient(135deg, #131126 0%, #0b1824 100%)' : 'none');
+  document.getElementById('mainArea').style.backgroundImage = wp==='space' ? 'radial-gradient(circle at 20% 20%, #1b2838 0%, #090d14 100%)' : (wp==='neon' ? 'linear-gradient(135deg, #131126 0%, #0b1824 100%)' : 'none');
 }
 function renderRooms(){
-  document.getElementById('roomList').innerHTML = rooms.map(r =>
-    `<div class="room-item ${r===curRoom?'act':''}" onclick="switchRoom('${r}')">
-      <div class="ava">${(r||'Ч').toUpperCase()[0]}</div>
+  document.getElementById('roomList').innerHTML = rooms.map(r => {
+    const letter = (r && r.length > 0) ? r.charAt(0).toUpperCase() : 'Ч';
+    const safeR = r.replace(/'/g, "\\'");
+    return `<div class="room-item ${r===curRoom?'act':''}" onclick="switchRoom('${safeR}')">
+      <div class="ava">${letter}</div>
       <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${r}</div><div style="font-size:11.5px;color:var(--sub)">Облачный чат</div></div>
-    </div>`
-  ).join('');
+    </div>`;
+  }).join('');
 }
 
 function addRoom(){
-  const r = document.getElementById('newRoom').value.trim();
-  if(!r) return;
-  if(!rooms.includes(r)){ rooms.push(r); localStorage.setItem('mc_rooms',JSON.stringify(rooms)); }
-  document.getElementById('newRoom').value=''; renderRooms(); switchRoom(r);
+  const inp = document.getElementById('newRoom');
+  const r = inp.value.trim();
+  if(!r){
+    const pName = prompt('Название нового чата или ник:');
+    if(!pName || !pName.trim()) return;
+    createAndOpenRoom(pName.trim());
+    return;
+  }
+  inp.value = '';
+  createAndOpenRoom(r);
+}
+
+function createAndOpenRoom(r){
+  if(!rooms.includes(r)){ rooms.push(r); localStorage.setItem('mc_rooms', JSON.stringify(rooms)); }
+  renderRooms(); switchRoom(r);
 }
 
 function switchRoom(r){
-  curRoom=r; document.getElementById('rTitle').textContent=r;
-  document.getElementById('chatAva').textContent=(r||'Ч').toUpperCase()[0];
+  curRoom = r;
+  document.getElementById('rTitle').textContent = r;
+  document.getElementById('chatAva').textContent = (r && r.length > 0) ? r.charAt(0).toUpperCase() : 'Ч';
   document.getElementById('side').classList.remove('open');
   renderRooms(); connectCloud();
 }
@@ -218,17 +230,25 @@ function connectCloud(){
   JSON.parse(localStorage.getItem('mc_h_'+curRoom)||'[]').forEach(renderMsg);
   updatePinUI();
   if(client) try{client.end(true);}catch(e){}
-  const st=document.getElementById('st'); st.textContent='обновление...';
-  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clean:true,connectTimeout:5000});
+  const st=document.getElementById('st');
+  if(typeof mqtt === 'undefined'){
+    st.textContent = '🟢 в сети (Автономный режим)';
+    setTimeout(() => { if(typeof mqtt !== 'undefined') connectCloud(); }, 2500);
+    return;
+  }
+  st.textContent = '🟢 в сети' + (state.owner ? ' • 👑 ' + state.owner : '');
+  const url = BROKERS.at(brokerIdx % BROKERS.length);
+  client = mqtt.connect(url, {clientId: 'mc_' + Math.random().toString(36).slice(2,10), clean: true, connectTimeout: 4000});
   const topic = 'mychat/tg/v3/' + encodeURIComponent(curRoom);
-  client.on('connect',()=>{ st.textContent='в сети'+(state.owner?' • 👑 '+state.owner:''); client.subscribe(topic); });
+  client.on('connect',()=>{ st.textContent='🟢 в сети'+(state.owner?' • 👑 '+state.owner:''); client.subscribe(topic); });
   client.on('message',(t,pl)=>{ try{ handlePacket(JSON.parse(decodeURIComponent(escape(atob(pl.toString()))))); }catch(e){} });
+  client.on('error',()=>{ brokerIdx++; st.textContent='🟢 в сети (Резерв)'; });
 }
-
 function pub(obj){
-  if(!client) return;
   handlePacket(obj);
-  client.publish('mychat/tg/v3/'+encodeURIComponent(curRoom), btoa(unescape(encodeURIComponent(JSON.stringify(obj)))));
+  if(client && client.connected){
+    client.publish('mychat/tg/v3/'+encodeURIComponent(curRoom), btoa(unescape(encodeURIComponent(JSON.stringify(obj)))));
+  }
 }
 
 function handlePacket(m){
@@ -250,15 +270,16 @@ function renderMsg(m){
   if(m.sys){
     cEl.insertAdjacentHTML('beforeend',`<div class="msg sys">📢 <b>Система:</b> ${m.text}</div>`);
   } else {
-    const r = getRole(m.user), isMe = m.user===curU;
-    const bdg = (r==='DEV'?'<span class="bdg b-dev">DEV</span>':r==='ADMIN'?'<span class="bdg b-adm">ADMIN</span>':r==='MODER'?'<span class="bdg b-mod">MODER</span>':'')
-      + (state.owner===m.user?'<span class="bdg b-own">👑 ВЛАДЕЛЕЦ</span>':'')
-      + (state.verified[m.user]?'<span class="b-ver">✔</span>':'');
-    const ch = (m.user && m.user[0]) ? m.user[0].toUpperCase() : 'U';
+    const r = getRole(m.user, !!m.isDev), isMe = m.user===curU;
+    const prefix = r==='DEV' ? `<span class="bdg b-dev">[DEV]</span> ` : '';
+    const goldVer = r==='DEV' ? ` <span class="b-gold" title="Официальный разработчик">✔</span>` : (state.verified.hasOwnProperty(m.user) && state.verified[m.user] ? ` <span class="b-ver">✔</span>` : '');
+    const bdg = (r==='ADMIN'?'<span class="bdg b-adm">ADMIN</span>':r==='MODER'?'<span class="bdg b-mod">MODER</span>':'')
+      + (state.owner===m.user?'<span class="bdg b-own">👑 ВЛАДЕЛЕЦ</span>':'');
+    const ch = (m.user && m.user.length > 0) ? m.user.charAt(0).toUpperCase() : 'U';
     const avaHtml = m.ava ? `<img src="${m.ava}" class="ava-sm">` : `<div class="ava-sm">${ch}</div>`;
     const media = m.vid ? `<video src="${m.vid}" class="circle-vid" controls playsinline></video>` : (m.img ? `<img src="${m.img}" style="max-width:220px;border-radius:10px;margin-top:5px">` : '');
     const row = document.createElement('div'); row.className='mrow'+(isMe?' me':''); row.id='m_'+m.id;
-    row.innerHTML = `${avaHtml}<div class="msg"><div class="meta">${m.user} ${bdg} <span style="color:var(--sub);font-weight:400;margin-left:auto">${m.time}</span></div><div>${m.text}</div>${media}</div>`;
+    row.innerHTML = `${avaHtml}<div class="msg"><div class="meta">${prefix}<span>${m.user}</span>${goldVer} ${bdg}<span style="color:var(--sub);font-weight:400;margin-left:auto">${m.time}</span></div><div>${m.text}</div>${media}</div>`;
     row.onclick = () => openMsgMenu(m);
     cEl.appendChild(row);
   }
@@ -266,35 +287,31 @@ function renderMsg(m){
   const arr = JSON.parse(localStorage.getItem('mc_h_'+curRoom)||'[]');
   if(!arr.some(x=>x.id===m.id)){ arr.push(m); localStorage.setItem('mc_h_'+curRoom, JSON.stringify(arr.slice(-120))); }
 }
-
 function send(extra={}){
   if(state.banned[curU]) return alert('Вы забанены в этом чате');
   if(state.muted[curU]) return alert('Вам выдали мьют');
-  if(state.locked && getRole(curU)==='USER') return alert('Чат закрыт разработчиком (пишет только персонал)');
+  if(state.locked && getRole(curU, isDev)==='USER') return alert('Чат закрыт разработчиком (пишет только персонал)');
   if(state.antispam && !isDev && Date.now()-lastSent < 3000) return alert('Антиспам: подождите 3 сек.');
   const tEl=document.getElementById('txt'), text=tEl.value.trim();
   if(!text && !extra.img && !extra.vid) return;
   tEl.value=''; lastSent=Date.now();
   const d=new Date();
-  pub({id:Date.now()+'_'+Math.random().toString(36).slice(2,5), user:curU, ava:curAva, text:text.replace(/</g,'&lt;'), time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), ...extra});
+  pub({id:Date.now()+'_'+Math.random().toString(36).slice(2,5), user:curU, isDev:isDev, ava:curAva, text:text.replace(/</g,'&lt;'), time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), ...extra});
 }
-function sendImg(inp){ const f=inp.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>send({img:r.result}); r.readAsDataURL(f); }
 
-function uploadAvatar(inp){
-  const f=inp.files[0]; if(!f)return;
-  const r=new FileReader();
-  r.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      const c=document.createElement('canvas'); c.width=96; c.height=96;
-      c.getContext('2d').drawImage(img,0,0,96,96);
-      curAva=c.toDataURL('image/jpeg',0.75);
-      saveSess(); renderMyAva(); openSettings();
-    };
-    img.src=e.target.result;
-  };
-  r.readAsDataURL(f);
+function changeNick(){
+  const last = Number(getCookie('mc_nick_ts') || 0);
+  const diff = Date.now() - last, dayMs = 24 * 60 * 60 * 1000;
+  if(!isDev && diff < dayMs) return alert(`Ник можно менять раз в 24 часа! Осталось примерно ${Math.ceil((dayMs - diff) / 3600000)} ч.`);
+  const n = prompt('Введите новый никнейм:', curU);
+  if(!n || !n.trim() || n.trim()===curU) return;
+  if(!isDev && n.trim().toLowerCase()==='animefre4k') return alert('Этот ник зарезервирован!');
+  const old = curU; curU = n.trim(); setCookie('mc_nick_ts', String(Date.now()));
+  saveSess(); initApp(); pub({id:'s_'+Date.now(), sys:true, text:`${old} сменил ник на ${curU}`});
 }
+
+function sendImg(inp){ const f=inp.files.item(0); if(!f)return; const r=new FileReader(); r.onload=()=>send({img:r.result}); r.readAsDataURL(f); }
+function uploadAvatar(inp){ const f=inp.files.item(0); if(!f)return; const r=new FileReader(); r.onload=e=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=96; c.height=96; c.getContext('2d').drawImage(img,0,0,96,96); curAva=c.toDataURL('image/jpeg',0.75); saveSess(); renderMyAva(); openSettings(); }; img.src=e.target.result; }; r.readAsDataURL(f); }
 
 async function toggleCircle(){
   const btn=document.getElementById('recBtn');
@@ -309,7 +326,7 @@ async function toggleCircle(){
 }
 
 function openMsgMenu(m){
-  const myR = getRole(curU); if(myR==='USER') return;
+  const myR = getRole(curU, isDev); if(myR==='USER') return;
   const b = document.getElementById('ctxBody');
   let html = `<b>Действия: ${m.user}</b>`;
   if(['DEV','ADMIN'].includes(myR)) html += `<button onclick="pinMsg('${m.id}','${(m.text||'Медиа').slice(0,40)}')">📌 Закрепить сообщение</button>`;
@@ -321,7 +338,7 @@ function openMsgMenu(m){
 
 function openDevManager(){
   if(!isDev) return;
-  document.getElementById('ctxBody').innerHTML = `<b>⚡ Панель Разработчика</b>
+  document.getElementById('ctxBody').innerHTML = `<b>⚡ Панель Разработчика [DEV]</b>
     <input id="tNick" placeholder="Ник пользователя...">
     <button style="background:#D35400" onclick="setRole(val('tNick'),'ADMIN')">⭐ Выдать ADMIN</button>
     <button style="background:#27AE60" onclick="setRole(val('tNick'),'MODER')">🛡 Выдать MODER</button>
@@ -335,7 +352,7 @@ function openDevManager(){
 const val = id => document.getElementById(id).value.trim();
 
 function pinMsg(id, txt){ state.pin={id,txt}; syncState(`📌 Закреплено: ${txt}`); document.getElementById('ctxModal').style.display='none'; }
-function unpinMsg(){ if(['DEV','ADMIN'].includes(getRole(curU))){ state.pin=null; syncState('Закреп снят'); } }
+function unpinMsg(){ if(['DEV','ADMIN'].includes(getRole(curU, isDev))){ state.pin=null; syncState('Закреп снят'); } }
 function updatePinUI(){ const pb=document.getElementById('pinBar'); pb.style.display=state.pin?'flex':'none'; if(state.pin) document.getElementById('pinTxt').textContent=state.pin.txt; }
 function scrollToPin(){ if(state.pin) document.getElementById('m_'+state.pin.id)?.scrollIntoView({behavior:'smooth'}); }
 function modAct(k, u){ if(!u)return; state[k][u]=!state[k][u]; syncState(`${u}: ${k} = ${state[k][u]?'ВКЛ':'ВЫКЛ'}`); document.getElementById('ctxModal').style.display='none'; }
@@ -349,14 +366,15 @@ function syncState(note){ saveState(); pub({sysCmd:'STATE',data:state}); if(note
 
 function openSettings(){
   document.getElementById('setBody').innerHTML = `<b>⚙ Настройки профиля и чата</b>
-    <div style="font-size:12px;color:var(--sub)">Ник: <b>${curU}</b> (${getRole(curU)}) • Почта: <b>${curMail||'не указана'}</b></div>
+    <div style="font-size:12px;color:var(--sub)">Ник: <b>${isDev?'[DEV] ':''}${curU}</b> ${isDev?'<span class="b-gold">✔</span>':''} • Почта: <b>${curMail||'не указана'}</b></div>
     <input type="file" id="avaIn" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+    <button onclick="changeNick()">✏️ Сменить ник (раз в 24 часа)</button>
     <button onclick="document.getElementById('avaIn').click()">🖼 Загрузить / сменить аватарку</button>
     <button onclick="let m=prompt('Введите вашу почту:',curMail);if(m!==null){curMail=m.trim();saveSess();openSettings();}">📧 Указать / изменить почту</button>
     <div style="font-size:11px;color:var(--sub);margin-top:4px">ОФОРМЛЕНИЕ И ШРИФТ</div>
     <button onclick="setTheme('dark')">🌙 Тёмная тема Telegram</button>
     <button onclick="setTheme('light')">☀️ Светлая тема Telegram</button>
-    ${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTheme(\'hacker\')">👾 Хакерская тема (DEV)</button>':''}
+    ${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTheme(\'hacker\')">👾 Хакерская тема [DEV]</button>':''}
     <div style="display:flex;gap:6px">
       <button style="flex:1" onclick="setCookie('mc_wp','none');applyPrefs()">Фон: Стандарт</button>
       <button style="flex:1" onclick="setCookie('mc_wp','space');applyPrefs()">Фон: Космос</button>
@@ -374,6 +392,6 @@ function openSettings(){
 
 try {
   const s = JSON.parse(getCookie('mc_sess')||'null');
-  if(s && s.u){ curU=s.u; curMail=s.mail||''; curAva=s.ava||''; isDev=(s.u.toLowerCase()==='animefre4k' && !!s.isDev); initApp(); }
+  if(s && s.u){ curU=s.u; curMail=s.mail||''; curAva=s.ava||''; isDev=(s.u.toLowerCase()==='animefre4k' || !!s.isDev); initApp(); }
 } catch(e){}
 </script></body></html>
