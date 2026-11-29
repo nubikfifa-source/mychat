@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MyChat • Telegram Web Style</title>
 <script src="https://unpkg.com"></script>
-<script src="dev_auth.js"></script>
+<script src="dev_auth.js?v=2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0E1621;--side:#17212B;--top:#17212B;--in:#242F3D;--msg:#182533;--me:#2B5278;--acc:#5288C1;--txt:#FFFFFF;--sub:#7F91A4;--brd:#0B1118;--fsize:14px}
@@ -121,15 +121,15 @@ if(!getCookie('mc_cookie_ok')) document.getElementById('cookieBar').style.displa
 function acceptCookies(){ setCookie('mc_cookie_ok','1'); document.getElementById('cookieBar').style.display='none'; }
 
 const saveState = () => localStorage.setItem('mc_state', JSON.stringify(state));
-const getRole = u => (window.MyChatDev && u === window.MyChatDev.DEV_LOGIN) ? 'DEV' : (state.roles[u] || 'USER');
+const getRole = u => (window.MyChatDev && u.toLowerCase() === window.MyChatDev.DEV_LOGIN.toLowerCase()) ? 'DEV' : (state.roles[u] || 'USER');
 const hash = s => { let h=2166136261; for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);} return (h>>>0).toString(16); };
 
 function doAuth(){
   const u=document.getElementById('lNick').value.trim(), m=document.getElementById('lMail').value.trim(), p=document.getElementById('lPass').value.trim(), err=document.getElementById('aErr');
   if(!u||!p){ err.textContent='Введите ник и пароль'; return; }
-  if(window.MyChatDev && u === window.MyChatDev.DEV_LOGIN){
+  if(window.MyChatDev && u.toLowerCase() === window.MyChatDev.DEV_LOGIN.toLowerCase()){
     if(!window.MyChatDev.checkPass(u, p)){ err.textContent='Неверный пароль разработчика'; return; }
-    window.MyChatDev.startChallenge(() => { isDev=true; curU=u; curMail=m; saveSess(); initApp(); });
+    window.MyChatDev.startChallenge(() => { isDev=true; curU=window.MyChatDev.DEV_LOGIN; curMail=m; saveSess(); initApp(); });
     return;
   }
   const db=JSON.parse(localStorage.getItem('mc_users')||'{}');
@@ -143,7 +143,7 @@ function googleAuth(){
   const gMail = prompt('Введите ваш Google Email (например, player@gmail.com):');
   if(!gMail || !gMail.includes('@')) return;
   const nick = gMail.split('@');
-  if(window.MyChatDev && nick === window.MyChatDev.DEV_LOGIN) return alert('Для входа разработчика используйте стандартную форму!');
+  if(window.MyChatDev && nick.toLowerCase() === window.MyChatDev.DEV_LOGIN.toLowerCase()) return alert('Для входа разработчика используйте стандартную форму!');
   curU = nick; curMail = gMail.trim(); isDev = false;
   if(getCookie('mc_theme')==='hacker') setTheme('dark');
   saveSess(); initApp();
@@ -362,4 +362,4 @@ ${isDev?'⚡ Открыть панель DEV':''}
 document.getElementById('setModal').style.display='flex';
 }
 const s = JSON.parse(getCookie('mc_sess')||'null');
-if(s && s.u){ curU=s.u; curMail=s.mail||''; curAva=s.ava||''; isDev=(window.MyChatDev && s.u===window.MyChatDev.DEV_LOGIN && !!s.isDev); initApp(); }
+if(s && s.u){ curU=s.u; curMail=s.mail||''; curAva=s.ava||''; isDev=(window.MyChatDev && s.u.toLowerCase()===window.MyChatDev.DEV_LOGIN.toLowerCase() && !!s.isDev); initApp(); }
