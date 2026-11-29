@@ -533,3 +533,76 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u){curU=s.u;curMail=s.m||''
   applyCustomStyle();
 })();
 </script></body></html>
+// === БОТ-МОДЕРАТОР БЕЗОПАСНОСТИ (АНТИ-СКАМ И 18+ ФИЛЬТР) ===
+(function setupGuardBot(){
+  const BAD_WORDS = [
+    'порн', 'porn', 'xxx', 'секс', 'sex', 'хентай', 'hentai', 'nsfw', 'nude', 'слив', 'интим',
+    'бесплатные гемы', 'free gems', 'взлом аккаунта', 'раздача робуксов', 'казино', 'casino',
+    'ставки на спорт', '1xbet', 'крипто раздача', 'airdrop claim', 't.me/+', 'скам', 'scam'
+  ];
+  const strikes = {};
+
+  function hasViolation(text){
+    if(!text) return false;
+    const low = text.toLowerCase();
+    return BAD_WORDS.some(w => low.includes(w));
+  }
+
+  // Перехват отправки текста и медиафайлов
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const rawTxt = inp ? inp.value.trim() : '';
+    const checkStr = rawTxt + ' ' + (ex.text || '');
+
+    if(!isDev && hasViolation(checkStr)){
+      if(inp) inp.value = '';
+      strikes[curU] = (strikes[curU] || 0) + 1;
+      const cnt = strikes[curU];
+      botLog(`🛡 Фильтр безопасности заблокировал сообщение от ${curU} (страйк ${cnt}/3)`);
+
+      if(cnt >= 3){
+        st.muted[curU] = true;
+        sync(`🔇 Авто-мьют: ${curU} заблокирован ботом за повторное нарушение правил (3/3)`);
+      } else {
+        alert(`🛡 Сообщение заблокировано ботом безопасности MyChat!\nПричина: запрещённый контент или спам/скам.\nПредупреждение: ${cnt} из 3.`);
+      }
+      return;
+    }
+    origSend(ex);
+  };
+
+  // Перехват входящих сообщений (очистка, если прилетело извне)
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    if(m && !m.sys && role(m.u, !!m.d) !== 'DEV' && hasViolation(m.text)){
+      return; // не отрисовываем запрещённое сообщение
+    }
+    origRenMsg(m);
+  };
+
+  // Функция полной зачистки текущего чата от скама и спама
+  window.purgeBadMessages = function(){
+    const key = 'mc_h_' + curId;
+    const arr = JSON.parse(localStorage.getItem(key) || '[]');
+    const clean = arr.filter(m => m.sys || role(m.u, !!m.d) === 'DEV' || !hasViolation(m.text));
+    const removed = arr.length - clean.length;
+    localStorage.setItem(key, JSON.stringify(clean));
+    seen.clear();
+    document.getElementById('chat').innerHTML = '';
+    clean.forEach(renMsg);
+    sync(`🛡 Бот-модератор очистил чат «${curTit}» (удалено нарушений: ${removed})`);
+  };
+
+  // Добавляем кнопку ручной зачистки в панель DEV
+  const devSide = document.getElementById('devSide');
+  if(devSide && !document.getElementById('guardBtn')){
+    const gBtn = document.createElement('button');
+    gBtn.id = 'guardBtn';
+    gBtn.style.cssText = 'font-size:11px;background:#16A085';
+    gBtn.textContent = '🛡 Зачистить скам / 18+ в чате';
+    gBtn.onclick = purgeBadMessages;
+    devSide.appendChild(gBtn);
+  }
+})();
+</script></body></html>
