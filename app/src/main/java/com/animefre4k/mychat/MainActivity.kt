@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
@@ -24,10 +25,14 @@ class MainActivity : AppCompatActivity() {
         window.statusBarColor = Color.parseColor("#17212B")
         window.navigationBarColor = Color.parseColor("#17212B")
 
-        val perms = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        val perms = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
         if (perms.any { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }) {
-            ActivityCompat.requestPermissions(this, perms, 100)
+            ActivityCompat.requestPermissions(this, perms.toTypedArray(), 100)
         }
+
+        val svc = Intent(this, ChatPushService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc) else startService(svc)
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -44,19 +49,11 @@ class MainActivity : AppCompatActivity() {
                 mediaPlaybackRequiresUserGesture = false
             }
             webChromeClient = object : WebChromeClient() {
-                override fun onPermissionRequest(request: PermissionRequest) {
-                    request.grant(request.resources)
-                }
-                override fun onShowFileChooser(
-                    vw: WebView?, cb: ValueCallback<Array<Uri>>?, params: FileChooserParams?
-                ): Boolean {
-                    fileCallback?.onReceiveValue(null)
-                    fileCallback = cb
-                    val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "image/*"
-                    }
-                    startActivityForResult(Intent.createChooser(intent, "Выбор фото"), 200)
+                override fun onPermissionRequest(request: PermissionRequest) { request.grant(request.resources) }
+                override fun onShowFileChooser(vw: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
+                    fileCallback?.onReceiveValue(null); fileCallback = cb
+                    val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
+                    startActivityForResult(Intent.createChooser(i, "Выбор фото"), 200)
                     return true
                 }
             }
@@ -67,18 +64,18 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("https://github.io")
     }
 
+    override fun onResume() { super.onResume(); ChatPushService.isAppForeground = true }
+    override fun onPause() { super.onPause(); ChatPushService.isAppForeground = false }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         if (req == 200) {
-            val result = if (res == Activity.RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
-            fileCallback?.onReceiveValue(result)
+            fileCallback?.onReceiveValue(if (res == Activity.RESULT_OK && data?.data != null) arrayOf(data.data!!) else null)
             fileCallback = null
         }
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
-    }
+    override fun onBackPressed() { if (webView.canGoBack()) webView.goBack() else super.onBackPressed() }
 }
