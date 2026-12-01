@@ -28,19 +28,34 @@ jobs:
       - name: Скачивание кода репозитория
         uses: actions/checkout@v4
 
-      - name: Установка Java 17 и Node.js
+      - name: Установка Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Установка Android SDK и сборка APK
+      - name: Копирование свежих веб-файлов в assets (если есть папка android)
         run: |
-          npm install
-          npx cap sync android || true
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ -d "android/app/src/main/assets/www" ]; then
+            cp -f index.html dev_auth.js android/app/src/main/assets/www/ 2>/dev/null || true
+          elif [ -d "android/app/src/main/assets" ]; then
+            cp -f index.html dev_auth.js android/app/src/main/assets/ 2>/dev/null || true
+          fi
+
+      - name: Сборка Android APK
+        run: |
+          if [ -f "gradlew" ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          elif [ -f "android/gradlew" ]; then
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            echo "Файл gradlew не найден! Проверьте структуру репозитория:"
+            ls -la
+            exit 1
+          fi
 
       - name: Определение версии (1.0 -> 1.1 -> 1.2)
         id: ver
@@ -50,7 +65,7 @@ jobs:
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
           if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
-            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName' || echo "")
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '..tagName' || echo "")
             if [ -z "$LAST_TAG" ]; then
               NEXT_VER="1.0"
             else
@@ -69,7 +84,7 @@ jobs:
 
       - name: Переименование APK
         run: |
-          APK_PATH=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          APK_PATH=$(find . -path "*/build/outputs/apk/*.apk" | head -n 1)
           VER_SUFFIX="${{ steps.ver.outputs.version || 'dev' }}"
           cp "$APK_PATH" "MyChat-${VER_SUFFIX}.apk"
 
