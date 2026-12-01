@@ -66,11 +66,25 @@ jobs:
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
 
-      - name: Чистая сборка Android APK со вшитым index.html
+      - name: Чистая сборка Android APK с уникальной иконкой и index.html
         run: |
           rm -rf app android settings.gradle build.gradle gradlew gradlew.bat gradle
-          mkdir -p app/src/main/java/com/mychat/app app/src/main/assets
+          mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
           cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://android.com"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="120"
+              android:viewportHeight="120">
+              <path android:fillColor="#17212B" android:pathData="M0,0h120v120h-120z"/>
+              <path android:fillColor="#00E5FF" android:pathData="M60,18L94,32V60C94,82 79,99 60,105C41,99 26,82 26,60V32L60,18Z"/>
+              <path android:fillColor="#0E1621" android:pathData="M60,25L87,36V59C87,77 75,91 60,96C45,91 33,77 33,59V36L60,25Z"/>
+              <path android:strokeColor="#00E5FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,74V46L60,63L80,46V74"/>
+          </vector>
+          EOF
 
           cat << 'EOF' > settings.gradle
           rootProject.name = "MyChat"
@@ -111,6 +125,7 @@ jobs:
               <uses-permission android:name="android.permission.READ_CONTACTS"/>
               <application
                   android:label="MyChat"
+                  android:icon="@drawable/ic_launcher"
                   android:usesCleartextTraffic="true"
                   android:theme="@android:style/Theme.NoTitleBar">
                   <activity
@@ -181,7 +196,7 @@ jobs:
           EOF
 
           gradle wrapper --gradle-version 8.4
-          ./gradlew assembleDebug --info
+          ./gradlew assembleDebug
 
       - name: Подготовка файла APK
         run: |
@@ -201,5 +216,5 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: "MyChat ${{ steps.ver.outputs.version }}"
-          body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }} (с вшитым index.html)."
+          body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }} (с уникальной иконкой и вшитым index.html)."
           files: MyChat-*.apk
