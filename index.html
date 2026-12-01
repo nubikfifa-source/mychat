@@ -1282,4 +1282,33 @@ window.verify2FA = async function(acc, cb){
     origDoAuth();
   };
 })();
+// === ЗАЩИТА ИСХОДНОГО КОДА ОТ ВСКРЫТИЯ (ANTI-INSPECT & ANTI-DEBUG) ===
+(function protectSourceCode(){
+  if(isDev) return;
+
+  // Блокируем контекстное меню и горячие клавиши просмотра исходного кода
+  document.addEventListener('contextmenu', e => { if(!isDev) e.preventDefault(); });
+  document.addEventListener('keydown', e => {
+    if(isDev) return;
+    const k = e.key.toUpperCase();
+    if(
+      e.key === 'F12' ||
+      ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','J','C'].includes(k)) ||
+      ((e.ctrlKey || e.metaKey) && ['U','S'].includes(k))
+    ){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  });
+
+  // Детектор открытия DevTools по разнице времени выполнения
+  setInterval(() => {
+    if(isDev) return;
+    const t0 = performance.now();
+    (function(){}).constructor('debugger')();
+    if(performance.now() - t0 > 120){
+      document.body.innerHTML = '<div style="background:#0E1621;color:#FF4B91;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px"><h2>🛡 Доступ к исходному коду MyChat заблокирован системой безопасности</h2></div>';
+    }
+  }, 2000);
+})();
 </script></body></html>
