@@ -1135,4 +1135,151 @@ window.verify2FA = async function(acc, cb){
     origSend(ex);
   };
 })();
+// === ПРИЁМ СТАРЫХ БЭКАПОВ + ЛИЧНЫЙ ЗАКРЫТЫЙ ЧАТ КОДОВ ВХОДА С НОВОГО УСТРОЙСТВА ===
+(function setupOldBackupsAndPrivate2FA(){
+  const SEC_ROOM_PREFIX = 'sec_vault_';
+
+  // 1. Восстановление любых старых и новых бэкапов
+  window.impBak = function(inp){
+    const f = inp.files.item(0);
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const d = JSON.parse(e.target.result);
+        let restoredUser = '';
+        Object.keys(d).forEach(k => {
+          if(!k.startsWith('mc_')) return;
+          if(k === 'mc_s'){
+            try {
+              const s = JSON.parse(d[k]);
+              if(s && s.u){
+                restoredUser = s.u;
+                const isD = (s.u.toLowerCase() === 'animefre4k' || !!s.d);
+                const isB = (s.u.toLowerCase() === 'mychat' || !!s.b);
+                s.d = isD;
+                s.b = isB;
+                s.sig = hsh(s.u + ':' + (isD ? 'DEV' : 'U') + ':MC_SEC_2026');
+                setC('mc_s', JSON.stringify(s), 365);
+              }
+            } catch(err){}
+          } else if(['mc_accs','mc_th','mc_fs','mc_ff','mc_cok'].includes(k)){
+            setC(k, d[k], 365);
+          } else {
+            localStorage.setItem(k, d[k]);
+          }
+        });
+        alert(restoredUser ? `✅ Старый/новый бэкап для @${restoredUser} восстановлен!` : '✅ Бэкап восстановлен!');
+        location.reload();
+      } catch(x) {
+        alert('❌ Ошибка чтения файла бэкапа!');
+      }
+    };
+    r.readAsText(f);
+  };
+
+  // 2. Персональный приватный чат кодов входа для каждого пользователя (не виден остальным)
+  const origLoadUserRooms = window.loadUserRooms;
+  window.loadUserRooms = function(){
+    origLoadUserRooms();
+    if(!curU) return;
+    const mySecId = SEC_ROOM_PREFIX + hsh(curU.toLowerCase());
+    if(!rms.some(r => r.id === mySecId)){
+      rms.splice(1, 0, { id: mySecId, t: '🔐 Коды входа (Личный)', tp: 'dm' });
+      localStorage.setItem('mc_rms_' + curU.toLowerCase(), JSON.stringify(rms));
+    }
+  };
+
+  // Подписка на личный канал кодов безопасности при подключении к MQTT
+  const origSwRoom = window.swRoom;
+  window.swRoom = function(id, t){
+    origSwRoom(id, t);
+    const mySecId = SEC_ROOM_PREFIX + hsh(curU.toLowerCase());
+    const txtIn = document.getElementById('txt');
+    const bar = document.getElementById('inBar');
+    if(id === mySecId && txtIn && bar){
+      txtIn.disabled = true;
+      txtIn.placeholder = '🔒 Приватный канал кодов подтверждения входа';
+      bar.querySelectorAll('button').forEach(b => b.disabled = true);
+    }
+    if(cli && curU){
+      const privTopic = 'mychat/v5/priv_2fa/' + hsh(curU.toLowerCase());
+      cli.subscribe(privTopic);
+      cli.on('message', (tp, pl) => {
+        if(tp === privTopic){
+          try {
+            const msg = JSON.parse(decodeURIComponent(escape(atob(pl.toString()))));
+            const hist = JSON.parse(localStorage.getItem('mc_h_' + mySecId) || '[]');
+            if(!hist.some(x => x.id === msg.id)){
+              hist.push(msg);
+              localStorage.setItem('mc_h_' + mySecId, JSON.stringify(hist.slice(-50)));
+              if(curId === mySecId) renMsg(msg);
+              alert(`🔐 Вход с нового устройства в @${curU}!\nКод подтверждения пришёл в ваш личный чат «🔐 Коды входа (Личный)».`);
+            }
+          } catch(e){}
+        }
+      });
+    }
+  };
+
+  // Проверка входа с нового устройства для обычных пользователей (с сохранением заглушек для DEV и MyChat)
+  const origDoAuth = window.doAuth;
+  window.doAuth = function(){
+    const u = (document.getElementById('lNick')?.value || '').trim();
+    const p = (document.getElementById('lPass')?.value || '').trim();
+    const low = u.toLowerCase();
+
+    // Для разработчика animefre4k и бота MyChat оставляем штатную многоступенчатую защиту
+    if(low === 'animefre4k' || low === 'mychat'){
+      origDoAuth();
+      return;
+    }
+
+    if(!document.getElementById('agChk').checked){
+      document.getElementById('aErr').textContent = 'Примите Пользовательское соглашение!';
+      return;
+    }
+    if(st.maint){
+      document.getElementById('aErr').textContent = '🛠 Идут тех. работы!';
+      return;
+    }
+    if(!u || !p){
+      document.getElementById('aErr').textContent = 'Введите постоянный ник и пароль';
+      return;
+    }
+
+    const db = JSON.parse(localStorage.getItem('mc_u') || '{}');
+    const existsInCloud = st.allUsers && Object.keys(st.allUsers).some(k => k.toLowerCase() === low);
+
+    // Если аккаунт уже зарегистрирован на другом устройстве (есть в облаке, но нет в локальной базе этого устройства)
+    if(!db[u] && existsInCloud){
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const d = new Date();
+      const pkt = {
+        id: '2fa_' + Date.now(),
+        u: BOT_U,
+        ip: 'SEC',
+        d: false,
+        a: getAva(BOT_U),
+        text: `🔐 Код для входа в аккаунт @${u} с нового устройства: <b>${code}</b><br><span style="font-size:11px;color:#7F91A4">Никому не сообщайте этот код!</span>`,
+        tm: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0')
+      };
+      const tmpCli = mqtt.connect(BR[0], { clientId: 'sec_' + Math.random().toString(36).slice(2,7) });
+      tmpCli.on('connect', () => {
+        tmpCli.publish('mychat/v5/priv_2fa/' + hsh(low), btoa(unescape(encodeURIComponent(JSON.stringify(pkt)))));
+        setTimeout(() => tmpCli.end(true), 800);
+      });
+
+      const entered = prompt(`🔐 Аккаунт @${u} уже активен на другом устройстве.\nМы отправили 6-значный код в ваш личный чат «🔐 Коды входа (Личный)» на первом устройстве.\n\nВведите код из чата:`);
+      if(!entered || entered.trim() !== code){
+        alert('❌ Неверный код подтверждения! Вход с нового устройства отклонён.');
+        return;
+      }
+      db[u] = hsh(p);
+      localStorage.setItem('mc_u', JSON.stringify(db));
+    }
+
+    origDoAuth();
+  };
+})();
 </script></body></html>
