@@ -34,6 +34,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Установка Node.js для шифрования кода
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
       - name: Принятие лицензий Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
@@ -65,15 +70,41 @@ jobs:
           fi
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
-      - name: Сборка подписанного Android APK
+      - name: Шифрование index.html / dev_auth.js и сборка APK
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           APP_VER: ${{ steps.ver.outputs.version }}
           RUN_NUM: ${{ github.run_number }}
         run: |
+          npm install -g javascript-obfuscator
           rm -rf app android settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle
           mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
-          cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
+
+          # Обфускация dev_auth.js и встроенного скрипта в index.html
+          if [ -f "dev_auth.js" ]; then
+            javascript-obfuscator dev_auth.js --output app/src/main/assets/dev_auth.js --compact true --string-array true --string-array-encoding 'base64'
+          fi
+
+          python3 - << 'PY'
+          import re, subprocess
+
+          html = open("index.html", "r", encoding="utf-8").read()
+          scripts = list(re.finditer(r'<script>([\s\S]*?)</script>', html))
+          if scripts:
+              last = scripts[-1]
+              open("/tmp/raw_app.js", "w", encoding="utf-8").write(last.group(1))
+              subprocess.run([
+                  "javascript-obfuscator", "/tmp/raw_app.js",
+                  "--output", "/tmp/obf_app.js",
+                  "--compact", "true",
+                  "--string-array", "true",
+                  "--string-array-encoding", "base64",
+                  "--self-defending", "true"
+              ], check=True)
+              obf_code = open("/tmp/obf_app.js", "r", encoding="utf-8").read()
+              html = html[:last.start(1)] + obf_code + html[last.end(1):]
+          open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
+          PY
 
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > app/mychat.jks
@@ -85,37 +116,18 @@ jobs:
           import os
           ver = os.environ.get("APP_VER", "1.0")
           run_num = os.environ.get("RUN_NUM", "1")
-
           open("gradle.properties", "w").write("android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n")
           open("settings.gradle", "w").write('rootProject.name = "MyChat"\ninclude ":app"\n')
           open("build.gradle", "w").write('buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools.build:gradle:8.1.4" } }\nallprojects { repositories { google(); mavenCentral() } }\n')
-
           open("app/build.gradle", "w").write(f'''plugins {{ id 'com.android.application' }}
           android {{
               namespace 'com.mychat.app'
               compileSdk 34
-              defaultConfig {{
-                  applicationId "com.mychat.app"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode {run_num}
-                  versionName "{ver}"
-              }}
+              defaultConfig {{ applicationId "com.mychat.app"; minSdk 24; targetSdk 34; versionCode {run_num}; versionName "{ver}" }}
               lint {{ checkReleaseBuilds false; abortOnError false }}
-              signingConfigs {{
-                  release {{
-                      storeFile file("mychat.jks")
-                      storePassword "mychat2026"
-                      keyAlias "mychat"
-                      keyPassword "mychat2026"
-                  }}
-              }}
-              buildTypes {{
-                  release {{ minifyEnabled false; signingConfig signingConfigs.release }}
-              }}
-          }}
-          ''')
-
+              signingConfigs {{ release {{ storeFile file("mychat.jks"); storePassword "mychat2026"; keyAlias "mychat"; keyPassword "mychat2026" }} }}
+              buildTypes {{ release {{ minifyEnabled false; signingConfig signingConfigs.release }} }}
+          }}''')
           open("app/src/main/res/drawable/ic_launcher.xml", "w").write('''<?xml version="1.0" encoding="utf-8"?>
           <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="120" android:viewportHeight="120">
               <path android:fillColor="#17212B" android:pathData="M0,0h120v120h-120z"/>
@@ -123,7 +135,6 @@ jobs:
               <path android:fillColor="#0E1621" android:pathData="M60,25L87,36V59C87,77 75,91 60,96C45,91 33,77 33,59V36L60,25Z"/>
               <path android:strokeColor="#00E5FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,74V46L60,63L80,46V74"/>
           </vector>''')
-
           open("app/src/main/AndroidManifest.xml", "w").write('''<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com">
               <uses-permission android:name="android.permission.INTERNET"/>
@@ -133,61 +144,34 @@ jobs:
               <uses-permission android:name="android.permission.READ_CONTACTS"/>
               <application android:label="MyChat" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:usesCleartextTraffic="true">
                   <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN"/>
-                          <category android:name="android.intent.category.LAUNCHER"/>
-                      </intent-filter>
+                      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
                   </activity>
               </application>
           </manifest>''')
-
           open("app/src/main/java/com/mychat/app/MainActivity.java", "w").write('''package com.mychat.app;
-          import android.app.Activity;
-          import android.content.Intent;
-          import android.net.Uri;
-          import android.os.Bundle;
-          import android.webkit.*;
-          import android.Manifest;
-
+          import android.app.Activity; import android.content.Intent; import android.net.Uri; import android.os.Bundle; import android.webkit.*; import android.Manifest;
           public class MainActivity extends Activity {
               private ValueCallback<Uri[]> filePathCallback;
               @Override protected void onCreate(Bundle b) {
                   super.onCreate(b);
                   requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_CONTACTS}, 1);
-                  WebView w = new WebView(this);
-                  WebSettings s = w.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setAllowFileAccess(true);
-                  s.setAllowContentAccess(true);
-                  s.setAllowUniversalAccessFromFileURLs(true);
-                  s.setMediaPlaybackRequiresUserGesture(false);
+                  WebView w = new WebView(this); WebSettings s = w.getSettings();
+                  s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true); s.setAllowContentAccess(true); s.setAllowUniversalAccessFromFileURLs(true); s.setMediaPlaybackRequiresUserGesture(false);
                   w.setWebViewClient(new WebViewClient());
                   w.setWebChromeClient(new WebChromeClient() {
                       @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
-                      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                          filePathCallback = cb;
-                          startActivityForResult(p.createIntent(), 100);
-                          return true;
-                      }
+                      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { filePathCallback = cb; startActivityForResult(p.createIntent(), 100); return true; }
                   });
-                  w.loadUrl("file:///android_asset/index.html");
-                  setContentView(w);
+                  w.loadUrl("file:///android_asset/index.html"); setContentView(w);
               }
               @Override protected void onActivityResult(int req, int res, Intent data) {
-                  if (req == 100 && filePathCallback != null) {
-                      filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
-                      filePathCallback = null;
-                  }
+                  if (req == 100 && filePathCallback != null) { filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); filePathCallback = null; }
               }
           }''')
           PY
 
           gradle wrapper --gradle-version 8.4
-          if ! ./gradlew assembleRelease; then
-            cat app/build/outputs/logs/manifest-merger-release-report.txt 2>/dev/null || true
-            exit 1
-          fi
+          ./gradlew assembleRelease
 
       - name: Подготовка файла APK
         run: |
