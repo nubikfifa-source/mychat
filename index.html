@@ -893,4 +893,246 @@ window.verify2FA = async function(acc, cb){
     }
   });
 })();
+// === АНТИ-DDOS И ЗАЩИТА ОТ ФЛУДА (С ИСКЛЮЧЕНИЕМ ДЛЯ DEV И БОТА MYCHAT) ===
+(function setupAntiDDoS(){
+  let rxCount = 0;
+  let rxWindowStart = Date.now();
+  let ddosShieldActive = false;
+
+  const origOnPkt = window.onPkt;
+  window.onPkt = function(m){
+    const senderLow = (m && m.u ? m.u : '').toLowerCase();
+    const isExempt = (m && (m.d || m.sys || m.cmd === 'ST')) || senderLow === 'animefre4k' || senderLow === 'mychat';
+
+    // Полный иммунитет для разработчика [DEV], бота MyChat и системных пакетов
+    if(isExempt){
+      origOnPkt(m);
+      return;
+    }
+
+    const now = Date.now();
+    if(now - rxWindowStart > 1000){
+      rxWindowStart = now;
+      rxCount = 0;
+      ddosShieldActive = false;
+    }
+
+    rxCount++;
+    // Если от обычных пользователей прилетает больше 12 пакетов в секунду — отбрасываем лишний поток
+    if(rxCount > 12){
+      if(!ddosShieldActive){
+        ddosShieldActive = true;
+        console.warn('🛡 Anti-DDoS: Обнаружен аномальный поток пакетов, лишний трафик отброшен.');
+      }
+      return;
+    }
+
+    origOnPkt(m);
+  };
+})();
+// === РОЛЬ [DEV HELPER], ОБЩИЕ ЧАТ-КОМАНДЫ ДЛЯ DEV И ЖЁСТКАЯ ЗАЩИТА ОТ БАНА DEV/БОТА ===
+(function setupDevHelperAndPunishment(){
+  const stEl = document.createElement('style');
+  stEl.textContent = `.b-devh{background:linear-gradient(135deg,#00B0FF,#7C4DFF);color:#FFF;font-weight:800}`;
+  document.head.appendChild(stEl);
+
+  const origPrefHtml = window.prefHtml;
+  window.prefHtml = function(r){
+    if(r === 'DEV_HELPER') return '<span class="bdg b-devh">[DEV HELPER]</span> ';
+    return origPrefHtml(r);
+  };
+
+  // Функция сурового наказания: бан по IP на 31 день без права апелляции + понижение до JR_MODER
+  window.punishAttacker = function(attackerU, actionName){
+    if(!attackerU || isProt(attackerU) || attackerU.toLowerCase() === 'animefre4k') return;
+    const attIp = (st.uIps && st.uIps[attackerU]) || myIp;
+    const until31d = Date.now() + 31 * 86400000;
+
+    if(!st.roles) st.roles = {};
+    const rKey = Object.keys(st.roles).find(k => k.toLowerCase() === attackerU.toLowerCase()) || attackerU;
+    st.roles[rKey] = 'JR_MODER';
+
+    if(!st.bIps) st.bIps = {};
+    if(!st.banned) st.banned = {};
+    if(!st.banInfo) st.banInfo = {};
+
+    if(attIp && attIp !== '0.0.0.0'){
+      st.bIps[attIp] = true;
+      st.banInfo['ip_' + attIp] = {
+        reason: `Попытка применить "${actionName}" к Разработчику [DEV] / боту MyChat`,
+        until: until31d,
+        termText: '31 день (без возможности оспорить)',
+        type: 'IP',
+        noAppeal: true
+      };
+    }
+    st.banned[attackerU] = true;
+    st.banInfo['u_' + attackerU.toLowerCase()] = {
+      reason: `Попытка применить "${actionName}" к Разработчику [DEV] / боту MyChat`,
+      until: until31d,
+      termText: '31 день (без возможности оспорить)',
+      type: 'IP и аккаунту',
+      noAppeal: true
+    };
+
+    sync(`🚨 [ЗАЩИТА СИСТЕМЫ] ${attackerU} попытался применить "${actionName}" к [DEV]/MyChat! Выдан бан по IP на 31 день БЕЗ ВОЗМОЖНОСТИ ОСПОРИТЬ и понижение до [JR. MODER]!`);
+    closeM();
+  };
+
+  // Блокируем кнопку и окно Техподдержки, если бан без возможности оспорить (noAppeal)
+  const origChkBan = window.chkBan;
+  window.chkBan = function(){
+    origChkBan();
+    const ipD = st.banInfo && st.banInfo['ip_' + myIp];
+    const uD = curU && st.banInfo && st.banInfo['u_' + curU.toLowerCase()];
+    const noApp = (ipD && ipD.noAppeal) || (uD && uD.noAppeal);
+    const supBtn = document.querySelector('#banScr button[onclick*="openSup"]');
+    if(supBtn) supBtn.style.display = noApp ? 'none' : 'block';
+  };
+
+  const origOpenSup = window.openSup;
+  window.openSup = function(){
+    const ipD = st.banInfo && st.banInfo['ip_' + myIp];
+    const uD = curU && st.banInfo && st.banInfo['u_' + curU.toLowerCase()];
+    if((ipD && ipD.noAppeal) || (uD && uD.noAppeal)){
+      return alert('🚫 Ваша блокировка выдана системой защиты без возможности оспорить в техподдержке!');
+    }
+    origOpenSup();
+  };
+
+  // Кнопка назначения [DEV HELPER] в панели разработчика
+  const origOpenDev = window.openDev;
+  window.openDev = function(){
+    origOpenDev();
+    const cBody = document.getElementById('cBody');
+    if(cBody && !document.getElementById('btnSetDevH')){
+      const btn = document.createElement('button');
+      btn.id = 'btnSetDevH';
+      btn.style.cssText = 'background:linear-gradient(135deg,#00B0FF,#7C4DFF);color:#FFF';
+      btn.textContent = '💠 Назначить [DEV HELPER] (Выше Админа)';
+      btn.onclick = () => {
+        const target = v('tn');
+        if(!target) return alert('Выберите или введите постоянный ник!');
+        st.roles[target] = 'DEV_HELPER';
+        sync(`💠 Разработчик назначил ${getDisp(target)} (@${target}) на пост [DEV HELPER]!`);
+        closeM();
+      };
+      cBody.insertBefore(btn, cBody.children);
+    }
+  };
+
+  // Панель управления для [DEV HELPER]
+  const origUpStaff = window.upStaff;
+  window.upStaff = function(){
+    const r = role(curU, isDev);
+    const sb = document.getElementById('staffSide');
+    if(r === 'DEV_HELPER' && !isDev){
+      sb.style.display = 'flex';
+      sb.innerHTML = `
+        <div style="font-size:10px;color:#00E5FF;font-weight:800">💠 ПАНЕЛЬ [DEV HELPER]</div>
+        <button onclick="openFastBan()" style="font-size:11px;background:#E74C3C">🔨 Баны / Фриз (Все юзеры)</button>
+        <button onclick="purgeBad()" style="font-size:11px;background:#16A085">🛡 Зачистить скам / 18+</button>
+        <button onclick="st.antispam=!st.antispam;sync('🛡 Антиспам ('+curU+'): '+(st.antispam?'ВКЛ':'ВЫКЛ'))" style="font-size:11px;background:#1F618D">🛡 Антиспам: ${st.antispam?'ВКЛ':'ВЫКЛ'}</button>
+        <button onclick="st.locked=!st.locked;sync('🔒 Только персонал ('+curU+'): '+(st.locked?'ВКЛ':'ВЫКЛ'))" style="font-size:11px;background:#B9770E">🔒 Только персонал: ${st.locked?'ВКЛ':'ВЫКЛ'}</button>
+        <button onclick="let t=prompt('Объявление от DEV Helper:');if(t)pub({id:'s'+Date.now(),sys:1,text:'[DEV HELPER] '+t.replace(/</g,'&lt;')})" style="font-size:11px">📢 Объявление</button>`;
+      return;
+    }
+    origUpStaff();
+  };
+
+  // Перехват попыток бана / фриза на DEV или бота MyChat
+  window.doFBan = function(){
+    const raw = v('fbT'), rs = v('fbR') || 'Нарушение правил';
+    if(!raw) return alert('Укажите ник или IP!');
+    const devIp = st.uIps && st.uIps['animefre4k'];
+    if(!isDev && (isProt(raw) || role(raw) === 'DEV' || (devIp && raw === devIp))){
+      punishAttacker(curU, 'Бан (' + raw + ')');
+      return;
+    }
+    if(isProt(raw)) return alert('🛡 Иммунитет!');
+    const un = bDr.h > 0 ? (Date.now() + bDr.h * 3600000) : 0;
+    if(bDr.m === 'ip' && (isDev || role(curU) === 'DEV_HELPER')){
+      const ip = raw.includes('.') ? raw : st.uIps[raw];
+      if(!ip) return alert('IP не найден');
+      st.bIps[ip] = true;
+      st.banInfo['ip_' + ip] = { reason: rs, until: un, termText: bDr.t, type: 'IP' };
+      sync(`🚫 IP (${ip}) забанен (${curU}): "${rs}" на ${bDr.t}`);
+    } else {
+      st.banned[raw] = true;
+      st.banInfo['u_' + raw.toLowerCase()] = { reason: rs, until: un, termText: bDr.t, type: 'аккаунту' };
+      sync(`🔨 ${raw} забанен (${curU}): "${rs}" на ${bDr.t}`);
+    }
+    closeM();
+  };
+
+  window.togFreeze = function(u){
+    if(!u) return alert('Укажите ник!');
+    if(!isDev && (isProt(u) || role(u) === 'DEV')){
+      punishAttacker(curU, 'Фриз (' + u + ')');
+      return;
+    }
+    if(isProt(u)) return alert('🛡 Иммунитет!');
+    if(!st.frozen) st.frozen = {};
+    const k = Object.keys(st.frozen).find(x => x.toLowerCase() === u.toLowerCase()) || u;
+    st.frozen[k] = !st.frozen[k];
+    sync(st.frozen[k] ? `❄️ Аккаунт ${k} заморожен (${curU})!` : `🔥 Аккаунт ${k} разморожен (${curU})!`);
+    closeM();
+  };
+
+  // Чат-команды для ТЕБЯ ([DEV]) и для [DEV HELPER]
+  const origSend = window.send;
+  window.send = function(ex={}){
+    const inp = document.getElementById('txt');
+    const raw = inp ? inp.value.trim() : '';
+    const mr = role(curU, isDev);
+    const canUseCmds = isDev || mr === 'DEV_HELPER';
+
+    if(canUseCmds && raw.startsWith('./')){
+      const parts = raw.split(/\s+/);
+      const cmd = parts.toLowerCase();
+      const target = parts || '';
+      const arg = parts.slice(2).join(' ');
+
+      if(cmd === './check' && target){
+        inp.value = '';
+        const ip = (st.uIps && st.uIps[target]) || 'скрыт';
+        const tr = role(target, target.toLowerCase() === 'animefre4k');
+        alert(`📋 Досье на @${target} (ID: #${getUid(target)}):\n• Юзернейм: ${getDisp(target)}\n• Роль: ${tr}\n• IP: ${ip}\n• Звёзд: ${(st.stars && st.stars[target]) || 0} ⭐\n• Мьют: ${st.muted[target] ? 'ДА' : 'НЕТ'} | Фриз: ${st.frozen[target] ? 'ДА' : 'НЕТ'}`);
+        return;
+      }
+      if(cmd === './warn' && target){
+        inp.value = '';
+        if(!isDev && (isProt(target) || role(target) === 'DEV')) return punishAttacker(curU, 'Варн (' + target + ')');
+        sync(`⚠️ [${mr}] ${getDisp(curU)} выдал предупреждение @${target}: ${arg || 'Нарушение правил чата'}`);
+        return;
+      }
+      if(cmd === './mute' && target){
+        inp.value = '';
+        if(!isDev && (isProt(target) || role(target) === 'DEV')) return punishAttacker(curU, 'Мьют (' + target + ')');
+        if(isProt(target)) return alert('🛡 Иммунитет!');
+        st.muted[target] = true;
+        sync(`🔇 [${mr}] ${getDisp(curU)} выдал мьют @${target}${arg ? ' ('+arg+')' : ''}`);
+        return;
+      }
+      if(cmd === './unmute' && target){
+        inp.value = '';
+        delete st.muted[target];
+        sync(`🔊 [${mr}] ${getDisp(curU)} снял мьют с @${target}`);
+        return;
+      }
+      if(cmd === './freeze' && target){
+        inp.value = '';
+        togFreeze(target);
+        return;
+      }
+      if(cmd === './clear'){
+        inp.value = '';
+        if(confirm('Очистить текущий чат?')) pub({ cmd: 'CLR' });
+        return;
+      }
+    }
+
+    origSend(ex);
+  };
+})();
 </script></body></html>
