@@ -34,8 +34,8 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Установка Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Принятие лицензий Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Установка Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -49,7 +49,7 @@ jobs:
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
           if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
-            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName' || echo "")
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '..tagName' || echo "")
             if [ -z "$LAST_TAG" ]; then
               NEXT_VER="1.0"
             else
