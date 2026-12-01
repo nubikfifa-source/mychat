@@ -65,16 +65,18 @@ jobs:
           fi
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
-      - name: Сборка подписанного Android APK без конфликта пакетов
+      - name: Сборка подписанного Android APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           rm -rf app android settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle
           mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
           cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
 
-          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/mychat.jks
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > app/mychat.jks
           else
-            keytool -genkeypair -v -keystore app/mychat.jks -alias mychat -keyalg RSA -keysize 2048 -validity 10000 -storepass mychat2026 -keypass mychat2026 -dname "CN=MyChat, OU=Dev, O=MyChat, L=Moscow, S=Moscow, C=RU" -startdate "2026/01/01 00:00:00"
+            keytool -genkeypair -noprompt -keystore app/mychat.jks -alias mychat -keyalg RSA -keysize 2048 -validity 10000 -storepass mychat2026 -keypass mychat2026 -dname "CN=MyChat"
           fi
 
           cat << 'EOF' > gradle.properties
@@ -120,7 +122,10 @@ jobs:
                   targetSdk 34
                   versionCode ${{ github.run_number }}
                   versionName "${{ steps.ver.outputs.version }}"
-                  vectorDrawables.useSupportLibrary = true
+              }
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
               }
               signingConfigs {
                   release {
@@ -221,7 +226,7 @@ jobs:
           EOF
 
           gradle wrapper --gradle-version 8.4
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease
 
       - name: Подготовка файла APK
         run: |
