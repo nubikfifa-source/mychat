@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: 'Тип сборки (global — опубликовать в Releases, dev — только тестовый артефакт)'
+        description: 'Тип сборки (global — опубликовать в Releases, dev — только артефакт)'
         required: true
         default: 'global'
         type: choice
@@ -12,7 +12,7 @@ on:
           - global
           - dev
       version:
-        description: 'Версия (например: 1.0, 1.1 или оставьте auto для авто-увеличения +0.1)'
+        description: 'Версия (1.0, 1.1 или auto для авто-увеличения +0.1)'
         required: true
         default: 'auto'
         type: string
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Скачивание кода репозитория
+      - name: Скачивание репозитория
         uses: actions/checkout@v4
 
       - name: Установка Java 17
@@ -34,32 +34,8 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Копирование свежих веб-файлов в assets (если есть папка android)
-        run: |
-          if [ -d "android/app/src/main/assets/www" ]; then
-            cp -f index.html dev_auth.js android/app/src/main/assets/www/ 2>/dev/null || true
-          elif [ -d "android/app/src/main/assets" ]; then
-            cp -f index.html dev_auth.js android/app/src/main/assets/ 2>/dev/null || true
-          fi
-
-      - name: Сборка Android APK
-        run: |
-          if [ -f "gradlew" ]; then
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          elif [ -f "android/gradlew" ]; then
-            cd android
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            echo "Файл gradlew не найден! Проверьте структуру репозитория:"
-            ls -la
-            exit 1
-          fi
-
       - name: Определение версии (1.0 -> 1.1 -> 1.2)
         id: ver
-        if: github.event.inputs.release_type == 'global'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -82,10 +58,129 @@ jobs:
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
 
-      - name: Переименование APK
+      - name: Вшивание index.html в APK и сборка
+        run: |
+          if [ -f "android/gradlew" ]; then
+            mkdir -p android/app/src/main/assets
+            cp -f index.html dev_auth.js android/app/src/main/assets/ 2>/dev/null || true
+            cd android && chmod +x gradlew && ./gradlew assembleDebug
+          elif [ -f "gradlew" ]; then
+            mkdir -p app/src/main/assets
+            cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
+            chmod +x gradlew && ./gradlew assembleDebug
+          else
+            mkdir -p app/src/main/java/com/mychat/app app/src/main/res/values app/src/main/assets
+            cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
+
+            cat << 'EOF' > settings.gradle
+          rootProject.name = "MyChat"
+          include ':app'
+          EOF
+
+            cat << 'EOF' > build.gradle
+          buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath 'com.android.tools.build:gradle:8.1.4' }
+          }
+          allprojects { repositories { google(); mavenCentral() } }
+          EOF
+
+            cat << 'EOF' > app/build.gradle
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'com.mychat.app'
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.mychat.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "${{ steps.ver.outputs.version }}"
+              }
+              buildTypes { debug { minifyEnabled false } }
+          }
+          EOF
+
+            cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://android.com">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.CAMERA"/>
+              <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+              <uses-permission android:name="android.permission.READ_CONTACTS"/>
+              <application android:label="MyChat" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+            cat << 'EOF' > app/src/main/java/com/mychat/app/MainActivity.java
+          package com.mychat.app;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.Manifest;
+
+          public class MainActivity extends Activity {
+              private ValueCallback<Uri[]> filePathCallback;
+
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  requestPermissions(new String[]{
+                      Manifest.permission.CAMERA,
+                      Manifest.permission.RECORD_AUDIO,
+                      Manifest.permission.READ_CONTACTS
+                  }, 1);
+
+                  WebView w = new WebView(this);
+                  WebSettings s = w.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowContentAccess(true);
+                  s.setAllowUniversalAccessFromFileURLs(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+
+                  w.setWebViewClient(new WebViewClient());
+                  w.setWebChromeClient(new WebChromeClient() {
+                      @Override public void onPermissionRequest(PermissionRequest r) {
+                          r.grant(r.getResources());
+                      }
+                      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          filePathCallback = cb;
+                          startActivityForResult(p.createIntent(), 100);
+                          return true;
+                      }
+                  });
+
+                  w.loadUrl("file:///android_asset/index.html");
+                  setContentView(w);
+              }
+
+              @Override protected void onActivityResult(int req, int res, Intent data) {
+                  if (req == 100 && filePathCallback != null) {
+                      filePathCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+                      filePathCallback = null;
+                  }
+              }
+          }
+          EOF
+
+            gradle wrapper --gradle-version 8.4
+            ./gradlew assembleDebug
+          fi
+
+      - name: Подготовка файла APK
         run: |
           APK_PATH=$(find . -path "*/build/outputs/apk/*.apk" | head -n 1)
-          VER_SUFFIX="${{ steps.ver.outputs.version || 'dev' }}"
+          VER_SUFFIX="${{ github.event.inputs.release_type == 'global' && steps.ver.outputs.version || 'dev' }}"
           cp "$APK_PATH" "MyChat-${VER_SUFFIX}.apk"
 
       - name: Сохранение артефакта (для dev и global)
@@ -94,11 +189,11 @@ jobs:
           name: MyChat-APK-${{ github.event.inputs.release_type }}
           path: MyChat-*.apk
 
-      - name: Публикация в GitHub Releases (только для global)
+      - name: Публикация в GitHub Releases (только при выборе global)
         if: github.event.inputs.release_type == 'global'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: "MyChat ${{ steps.ver.outputs.version }}"
-          body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }}."
+          body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }} (с вшитым index.html)."
           files: MyChat-*.apk
