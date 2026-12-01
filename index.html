@@ -612,5 +612,95 @@ function openSet(){document.getElementById('sBody').innerHTML=`<b>⚙ Настр
 try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d?'DEV':'U')+':MC_SEC_2026')){curU=s.u;curPhone=s.ph||'';curMail=s.m||'';isDev=(s.u.toLowerCase()==='animefre4k'||!!s.d);isBot=(s.u.toLowerCase()===BOT_U.toLowerCase()||!!s.b);init();}}catch(e){}
 // === ГАРАНТИЯ РАБОТЫ НАСТРОЕК И ЗВУКА НА MAC (SAFARI / CHROME) ===
 document.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='⚙')b.onclick=()=>openSet();});
+// === ЯРЛЫКИ ДЛЯ MACOS, ANDROID И IPHONE С КАСТОМНОЙ ИКОНКОЙ (PNG 512x512) ===
+(function setupPlatformShortcuts(){
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  // Конвертируем выбранную SVG-иконку в PNG 512x512 для Mac Dock, iOS и Android
+  function updateSystemIcons(svgStr){
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      c.getContext('2d').drawImage(img, 0, 0, 512, 512);
+      const pngUrl = c.toDataURL('image/png');
+
+      // 1. Ярлык для macOS Safari (Dock) и iPhone (Экран «Домой»)
+      let appleIcon = document.querySelector("link[rel='apple-touch-icon']");
+      if(!appleIcon){
+        appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        document.head.appendChild(appleIcon);
+      }
+      appleIcon.href = pngUrl;
+
+      // 2. Динамический Web App Manifest для Android и Chrome на Mac
+      const manifest = {
+        name: 'MyChat',
+        short_name: 'MyChat',
+        start_url: location.href,
+        display: 'standalone',
+        background_color: '#0E1621',
+        theme_color: '#17212B',
+        icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+      };
+      const manUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      let manLink = document.querySelector("link[rel='manifest']");
+      if(!manLink){
+        manLink = document.createElement('link');
+        manLink.rel = 'manifest';
+        document.head.appendChild(manLink);
+      }
+      manLink.href = manUrl;
+    };
+    img.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(svgStr);
+  }
+
+  // Перехватываем смену иконки, чтобы ярлык тоже обновлялся
+  const origApplyIcon = window.applyIcon;
+  window.applyIcon = function(id){
+    origApplyIcon(id);
+    const ic = (typeof APP_ICONS !== 'undefined') ? (APP_ICONS.find(x => x.id === id) || APP_ICONS) : null;
+    if(ic && ic.s) updateSystemIcons(ic.s);
+  };
+
+  window.installShortcutGuide = async function(){
+    if(deferredInstallPrompt){
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt = null;
+      return;
+    }
+    const ua = navigator.userAgent;
+    const isMac = /Macintosh/.test(ua);
+    const isIOS = /iPhone|iPad|iPod/.test(ua);
+    let tip = '🤖 На Android: нажмите меню браузера (⋮) → «Добавить на главный экран» или «Установить приложение».';
+    if(isMac) tip = '🖥 На Mac:\n• В Safari: верхнее меню «Файл» → «Добавить в Dock...»\n• В Chrome: значок установки в правой части адресной строки (или меню ⋮ → «Сохранить и поделиться» → «Установить MyChat»).';
+    else if(isIOS) tip = '📱 На iPhone: нажмите кнопку «Поделиться» (квадрат со стрелкой вверх) внизу Safari → «На экран „Домой“».';
+    alert('📲 Установка ярлыка MyChat с вашей выбранной иконкой:\n\n' + tip);
+  };
+
+  // Добавляем кнопку ярлыка в окно настроек
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('shortcutBtn')){
+      const btn = document.createElement('button');
+      btn.id = 'shortcutBtn';
+      btn.style.background = '#27AE60';
+      btn.textContent = '📲 Ярлык на экран (Mac / Android / iOS)';
+      btn.onclick = () => installShortcutGuide();
+      sBody.insertBefore(btn, sBody.children);
+    }
+  };
+
+  // Инициализируем PNG-ярлык для текущей иконки при загрузке
+  const curIc = (typeof APP_ICONS !== 'undefined') ? (APP_ICONS.find(x => x.id === (getC('mc_icon') || 'classic')) || APP_ICONS) : null;
+  if(curIc && curIc.s) updateSystemIcons(curIc.s);
+})();
 </script></body></html>
 
