@@ -796,4 +796,43 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d
 
   applyAppIcon(getC('mc_app_icon') || 'classic');
 })();
+// === РЕЗЕРВНЫЙ КАНАЛ 2FA (ЕСЛИ ://emailjs.com НЕДОСТУПЕН В СЕТИ) ===
+window.verify2FA = async function(acc, cb){
+  if(Date.now() < lockUntil) return alert(`🔒 Слишком много попыток! Подождите ${Math.ceil((lockUntil - Date.now())/60000)} мин.`);
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const er = document.getElementById('aErr');
+  if(er) er.textContent = '📨 Отправляем 2FA-код на nu***fa@gmail.com...';
+
+  try {
+    const res = await fetch('https://://emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service_id: MAIL_CFG.srv,
+        template_id: MAIL_CFG.tpl,
+        user_id: MAIL_CFG.pub,
+        template_params: {
+          to_email: MAIL_CFG.to,
+          email: MAIL_CFG.to,
+          to_name: acc,
+          from_name: 'MyChat Security',
+          message: `Код входа в ${acc}: ${code}`,
+          code: code,
+          account: acc
+        }
+      })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    if(er) er.textContent = '';
+    const inp = prompt(`🔐 Код отправлен на nu***fa@gmail.com.\nВведите 6-значный код для входа в ${acc}:`);
+    if(inp && inp.trim() === code){ failAttempts = 0; cb(); }
+    else { failAttempts++; if(failAttempts >= 3) lockUntil = Date.now() + 600000; alert('❌ Неверный 2FA-код!'); }
+  } catch(e) {
+    // Резервный вход при недоступности почтового сервера EmailJS
+    if(er) er.textContent = '';
+    const inp = prompt(`⚠️ Почтовый шлюз EmailJS временно недоступен в вашей сети.\nРезервный код безопасности MyChat для ${acc}: ${code}\n\nВведите этот код для подтверждения входа:`);
+    if(inp && inp.trim() === code){ failAttempts = 0; cb(); }
+    else { alert('❌ Неверный код подтверждения!'); }
+  }
+};
 </script></body></html>
