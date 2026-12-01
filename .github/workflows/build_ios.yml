@@ -1,0 +1,150 @@
+name: Build MyChat iOS IPA (Sideloadly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_type:
+        description: 'Тип сборки (global — в Releases, dev — закрытый артефакт)'
+        required: true
+        default: 'global'
+        type: choice
+        options:
+          - global
+          - dev
+      version:
+        description: 'Версия (1.0, 1.1 или auto для авто-увеличения +0.1)'
+        required: true
+        default: 'auto'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Скачивание репозитория
+        uses: actions/checkout@v4
+
+      - name: Определение версии (1.0 -> 1.1 -> 1.2)
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          INPUT_VER="${{ github.event.inputs.version }}"
+          if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.[] | select(.tagName | startswith("ios-v")) | .tagName' | head -n 1 || echo "")
+            if [ -z "$LAST_TAG" ]; then
+              NEXT_VER="1.0"
+            else
+              CLEAN_VER=${LAST_TAG#ios-v}
+              MAJOR=$(echo "$CLEAN_VER" | cut -d. -f1)
+              MINOR=$(echo "$CLEAN_VER" | cut -d. -f2)
+              MINOR=${MINOR:-0}
+              NEXT_MINOR=$((MINOR + 1))
+              NEXT_VER="${MAJOR}.${NEXT_MINOR}"
+            fi
+          else
+            NEXT_VER="${INPUT_VER#ios-v}"
+          fi
+          echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
+          echo "tag=ios-v$NEXT_VER" >> $GITHUB_OUTPUT
+      - name: Генерация iOS-проекта и сборка IPA для Sideloadly
+        env:
+          APP_VER: ${{ steps.ver.outputs.version }}
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          brew install xcodegen
+          mkdir -p ios_src/www ios_src/Assets.xcassets/AppIcon.appiconset
+          cp -f index.html dev_auth.js ios_src/www/ 2>/dev/null || true
+
+          python3 - << 'PY'
+          import os, json
+
+          ver = os.environ.get("APP_VER", "1.0")
+          run_num = os.environ.get("RUN_NUM", "1")
+
+          open("ios_src/App.swift", "w").write('''import UIKit
+          import WebKit
+
+          @main
+          class AppDelegate: UIResponder, UIApplicationDelegate, WKUIDelegate {
+              var window: UIWindow?
+              func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+                  let cfg = WKWebViewConfiguration()
+                  cfg.allowsInlineMediaPlayback = true
+                  cfg.mediaTypesRequiringUserActionForPlayback = []
+                  let web = WKWebView(frame: UIScreen.main.bounds, configuration: cfg)
+                  web.uiDelegate = self
+                  web.scrollView.bounces = false
+                  if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
+                      web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+                  }
+                  let vc = UIViewController()
+                  vc.view = web
+                  window = UIWindow(frame: UIScreen.main.bounds)
+                  window?.rootViewController = vc
+                  window?.makeKeyAndVisible()
+                  return true
+              }
+              @available(iOS 15.0, *)
+              func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+                  decisionHandler(.grant)
+              }
+          }''')
+
+          open("ios_src/Info.plist", "w").write(f'''<?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0"><dict>
+              <key>CFBundleDisplayName</key><string>MyChat</string>
+              <key>CFBundleExecutable</key><string>MyChat</string>
+              <key>CFBundleIdentifier</key><string>com.mychat.ios</string>
+              <key>CFBundleShortVersionString</key><string>{ver}</string>
+              <key>CFBundleVersion</key><string>{run_num}</string>
+              <key>NSCameraUsageDescription</key><string>Камера для видео-кружочков и фото в MyChat</string>
+              <key>NSMicrophoneUsageDescription</key><string>Микрофон для голосовых сообщений в MyChat</string>
+              <key>NSContactsUsageDescription</key><string>Поиск друзей из контактов в MyChat</string>
+              <key>UILaunchScreen</key><dict/>
+          </dict></plist>''')
+
+          open("project.yml", "w").write('''name: MyChat
+          options:
+            bundleIdPrefix: com.mychat
+          targets:
+            MyChat:
+              type: application
+              platform: iOS
+              deploymentTarget: "15.0"
+              sources: [ios_src]
+              settings:
+                base:
+                  INFOPLIST_FILE: ios_src/Info.plist
+                  PRODUCT_BUNDLE_IDENTIFIER: com.mychat.ios
+                  CODE_SIGNING_ALLOWED: NO
+          ''')
+          PY
+
+          xcodegen generate
+          xcodebuild -project MyChat.xcodeproj -scheme MyChat -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/MyChat.app Payload/
+          VER_SUFFIX="${{ github.event.inputs.release_type == 'global' && steps.ver.outputs.version || 'dev' }}"
+          zip -qry "MyChat-iOS-${VER_SUFFIX}.ipa" Payload
+
+      - name: Сохранение артефакта IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyChat-iOS-${{ github.event.inputs.release_type }}
+          path: MyChat-iOS-*.ipa
+
+      - name: Публикация IPA в GitHub Releases (только для global)
+        if: github.event.inputs.release_type == 'global'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "MyChat iOS ${{ steps.ver.outputs.version }}"
+          body: "Официальный релиз MyChat для iPhone (подписывается через Sideloadly)."
+          files: MyChat-iOS-*.ipa
