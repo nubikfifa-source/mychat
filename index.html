@@ -1311,4 +1311,78 @@ window.verify2FA = async function(acc, cb){
     }
   }, 2000);
 })();
+// === ФИКС КНОПКИ НАСТРОЕК (⚙) И ПРИЁМА СТАРЫХ БЭКАПОВ ===
+(function fixSettingsAndBackup(){
+  window.openSet = function(){
+    const sBody = document.getElementById('sBody');
+    const sMod = document.getElementById('sMod');
+    if(!sBody || !sMod) return;
+
+    const disp = (typeof getDisp === 'function') ? getDisp(curU) : curU;
+    const uid = (typeof getUid === 'function') ? getUid(curU) : '000000';
+    const stars = (st.stars && st.stars[curU]) || 0;
+
+    sBody.innerHTML = `
+      <b>⚙ Настройки • ${disp}</b>
+      <div style="font-size:11px;color:var(--sub)">Постоянный логин: @${curU} (нельзя сменить) • ID: #${uid} • Звёзд: <b style="color:#FFD740">${stars} ⭐</b></div>
+      <input type="file" id="aIn" accept="image/*" style="display:none" onchange="upAva(this)">
+      <button style="background:#8E44AD" onclick="document.getElementById('sMod').style.display='none';openAccSw()">🔄 Сменить / добавить аккаунт</button>
+      ${typeof chUsername === 'function' ? '<button onclick="chUsername()">✏️ Изменить Юзернейм (отображаемое имя)</button>' : ''}
+      ${typeof openIconPicker === 'function' ? '<button style="background:#2980B9" onclick="document.getElementById(\'sMod\').style.display=\'none\';openIconPicker()">🎨 Иконка приложения (4 стиля)</button>' : ''}
+      <button onclick="copyCode()">📋 Мой код (${myCode})</button>
+      <button onclick="document.getElementById('aIn').click()">🖼 Сменить аватарку (ПК↔Телефон)</button>
+      <button style="background:#16A085" onclick="document.getElementById('sMod').style.display='none';openLegal('terms')">📜 Соглашение, Условия и Защита</button>
+      <div style="font-size:11px;color:var(--sub);margin-top:4px">ТЕМЫ ОФОРМЛЕНИЯ</div>
+      <button onclick="setTh('dark')">🌙 Тёмная тема</button>
+      <button onclick="setTh('light')">☀️ Светлая тема</button>
+      <button style="background:#5865F2" onclick="setTh('discord')">🎮 Игровая тема (Фиолетовая)</button>
+      ${isDev ? '<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTh(\'hacker\')">👾 Хакерская [DEV]</button>' : ''}
+      <button style="background:#1F618D" onclick="expBak()">💾 Скачать бэкап</button>
+      <button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Выйти</button>
+    `;
+    sMod.style.display = 'flex';
+  };
+
+  // Принудительно привязываем открытие настроек ко всем кнопкам ⚙
+  document.querySelectorAll('button').forEach(btn => {
+    if(btn.textContent.trim() === '⚙'){
+      btn.onclick = () => window.openSet();
+    }
+  });
+
+  // Гарантированный приём любых старых и новых бэкапов
+  window.impBak = function(inp){
+    const f = inp.files.item(0);
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const d = JSON.parse(e.target.result);
+        Object.keys(d).forEach(k => {
+          if(!k.startsWith('mc_')) return;
+          if(k === 'mc_s'){
+            try {
+              const s = JSON.parse(d[k]);
+              if(s && s.u){
+                const isD = (s.u.toLowerCase() === 'animefre4k' || !!s.d);
+                s.d = isD;
+                if(typeof hsh === 'function') s.sig = hsh(s.u + ':' + (isD ? 'DEV' : 'U') + ':MC_SEC_2026');
+                setC('mc_s', JSON.stringify(s), 365);
+              }
+            } catch(err){}
+          } else if(['mc_accs','mc_th','mc_fs','mc_ff','mc_cok'].includes(k)){
+            setC(k, d[k], 365);
+          } else {
+            localStorage.setItem(k, d[k]);
+          }
+        });
+        alert('✅ Бэкап успешно восстановлен!');
+        location.reload();
+      } catch(x) {
+        alert('❌ Ошибка чтения файла бэкапа');
+      }
+    };
+    r.readAsText(f);
+  };
+})();
 </script></body></html>
