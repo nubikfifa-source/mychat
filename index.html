@@ -835,4 +835,62 @@ window.verify2FA = async function(acc, cb){
     else { alert('❌ Неверный код подтверждения!'); }
   }
 };
+// === УСИЛЕННЫЙ АНТИЧИТ: ШИФРОВАНИЕ СЕКРЕТОВ, ЗАЩИТА ОТ ПОДМЕНЫ ФУНКЦИЙ И СПУФИНГА ===
+(function setupDeepAntiCheat(){
+  const SECRET_KEY = 'MC_DEV_VAULT_2026_ULTRA';
+
+  function xorCrypt(str, key){
+    let out = '';
+    for(let i = 0; i < str.length; i++){
+      out += String.fromCharCode(str.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+    }
+    return out;
+  }
+
+  // 1. Шифруем секретные сообщения перед отправкой и расшифровываем только для [DEV]
+  window.askSecret = function(){
+    if(!isDev) return alert('Только для ролей выше Админа!');
+    const tx = prompt('Введите секретное сообщение (зашифруется для [DEV]):');
+    if(!tx || !tx.trim()) return;
+    const enc = btoa(unescape(encodeURIComponent(xorCrypt(tx.trim(), SECRET_KEY))));
+    send({ text: enc, isSecret: true, encVer: 2 });
+  };
+
+  const origRenMsg = window.renMsg;
+  window.renMsg = function(m){
+    if(m && m.isSecret){
+      if(!isDev && role(curU, isDev) !== 'DEV') return;
+      if(m.encVer === 2){
+        try {
+          m = { ...m, text: xorCrypt(decodeURIComponent(escape(atob(m.text))), SECRET_KEY).replace(/</g, '&lt;') };
+        } catch(e){}
+      }
+    }
+    // 2. Проверка подлинности сообщений от [DEV] и официального бота MyChat
+    if(m && !m.sys && m.u){
+      const low = m.u.toLowerCase();
+      if((low === 'animefre4k' || low === 'mychat') && m.authSig !== hsh(low + ':' + m.id + ':AUTH_OK')){
+        return; // Отбрасываем поддельный пакет, отправленный мимо официального клиента
+      }
+    }
+    origRenMsg(m);
+  };
+
+  // Подписываем исходящие пакеты от DEV и бота MyChat
+  const origPub = window.pub;
+  window.pub = function(o, isS=false){
+    if(o && o.u && o.id && (isDev || isBot || isProt(o.u))){
+      o.authSig = hsh(o.u.toLowerCase() + ':' + o.id + ':AUTH_OK');
+    }
+    origPub(o, isS);
+  };
+
+  // 3. Контроль целостности критических функций (защита от взлома через консоль)
+  const freezeList = ['role', 'isProt', 'chkBan', 'purgeImm'];
+  freezeList.forEach(fn => {
+    if(typeof window[fn] === 'function'){
+      Object.defineProperty(window, fn, { writable: false, configurable: false });
+    }
+  });
+})();
 </script></body></html>
