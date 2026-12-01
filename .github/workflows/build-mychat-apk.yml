@@ -68,9 +68,14 @@ jobs:
 
       - name: Чистая сборка Android APK с уникальной иконкой и index.html
         run: |
-          rm -rf app android settings.gradle build.gradle gradlew gradlew.bat gradle
+          rm -rf app android settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle
           mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
           cp -f index.html dev_auth.js app/src/main/assets/ 2>/dev/null || true
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
 
           cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -110,6 +115,7 @@ jobs:
                   targetSdk 34
                   versionCode 1
                   versionName "${{ steps.ver.outputs.version }}"
+                  vectorDrawables.useSupportLibrary = true
               }
               buildTypes { debug { minifyEnabled false } }
           }
@@ -126,6 +132,7 @@ jobs:
               <application
                   android:label="MyChat"
                   android:icon="@drawable/ic_launcher"
+                  android:roundIcon="@drawable/ic_launcher"
                   android:usesCleartextTraffic="true"
                   android:theme="@android:style/Theme.NoTitleBar">
                   <activity
@@ -196,7 +203,7 @@ jobs:
           EOF
 
           gradle wrapper --gradle-version 8.4
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Подготовка файла APK
         run: |
