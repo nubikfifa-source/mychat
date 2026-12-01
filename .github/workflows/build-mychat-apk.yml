@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_type:
-        description: 'Тип сборки (global — опубликовать в Releases, dev — только артефакт)'
+        description: 'Тип сборки (global — опубликовать в Releases, dev — только закрытый артефакт)'
         required: true
         default: 'global'
         type: choice
@@ -34,6 +34,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Установка Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Установка Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.4'
+
       - name: Определение версии (1.0 -> 1.1 -> 1.2)
         id: ver
         env:
@@ -41,7 +49,7 @@ jobs:
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
           if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
-            LAST_TAG=$(gh release list --limit 1 --json tagName -q '..tagName' || echo "")
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName' || echo "")
             if [ -z "$LAST_TAG" ]; then
               NEXT_VER="1.0"
             else
