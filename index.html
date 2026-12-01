@@ -712,4 +712,88 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d
     });
   }
 })();
+// === УНИКАЛЬНЫЕ КАСТОМНЫЕ ИКОНКИ MYCHAT (ЗАМЕНА ЛОГОТИПА + ВЫБОР В НАСТРОЙКАХ) ===
+(function setupCustomAppIcons(){
+  const ICONS = [
+    {
+      id: 'classic',
+      name: '🛡 Классик (MyChat)',
+      svg: `<svg xmlns="http://w3.org" viewBox="0 0 120 120"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00E5FF"/><stop offset="100%" stop-color="#5865F2"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#g1)"/><path d="M60 18L94 32V60C94 82 79 99 60 105C41 99 26 82 26 60V32L60 18Z" fill="#0E1621" opacity="0.9"/><path d="M40 74V46L60 63L80 46V74" stroke="#00E5FF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
+    },
+    {
+      id: 'soul',
+      name: '❤️‍🔥 Решимость',
+      svg: `<svg xmlns="http://w3.org" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#14080E"/><path d="M60 96C60 96 22 71 22 44C22 31 32 22 44 22C52 22 57 26 60 32C63 26 68 22 76 22C88 22 98 31 98 44C98 71 60 96 60 96Z" fill="#FF1744"/><text x="60" y="62" text-anchor="middle" fill="#FFF" font-family="sans-serif" font-weight="900" font-size="24">M</text></svg>`
+    },
+    {
+      id: 'cyber',
+      name: '👾 Кибер-неон',
+      svg: `<svg xmlns="http://w3.org" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#030B05" stroke="#00FF41" stroke-width="6"/><path d="M32 82V38L60 64L88 38V82" stroke="#00FF41" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
+    },
+    {
+      id: 'gold',
+      name: '👑 Золотая',
+      svg: `<svg xmlns="http://w3.org" viewBox="0 0 120 120"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFD700"/><stop offset="100%" stop-color="#FF8F00"/></linearGradient></defs><rect width="120" height="120" rx="28" fill="url(#g2)"/><path d="M34 78V42L60 64L86 42V78" stroke="#17212B" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
+    }
+  ];
+
+  window.applyAppIcon = function(id){
+    const item = ICONS.find(x => x.id === id) || ICONS;
+    setC('mc_app_icon', item.id, 365);
+    const dataUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(item.svg);
+
+    // Обновляем favicon вкладки браузера
+    let link = document.querySelector("link[rel*='icon']");
+    if(!link){
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = dataUrl;
+
+    // Обновляем логотип на экране входа
+    const authBox = document.querySelector('.abox');
+    if(authBox){
+      let logoEl = document.getElementById('customBrandLogo');
+      if(!logoEl){
+        logoEl = document.createElement('img');
+        logoEl.id = 'customBrandLogo';
+        logoEl.style.cssText = 'width:64px;height:64px;margin:0 auto 8px;display:block;border-radius:16px';
+        authBox.insertBefore(logoEl, authBox.firstChild);
+      }
+      logoEl.src = dataUrl;
+    }
+  };
+
+  window.openIconPicker = function(){
+    const cur = getC('mc_app_icon') || 'classic';
+    const grid = ICONS.map(ic => {
+      const url = 'data:image/svg+xml;utf8,' + encodeURIComponent(ic.svg);
+      return `<div onclick="applyAppIcon('${ic.id}');closeM()" style="background:var(--in);border:${cur===ic.id?'2px solid var(--acc)':'1px solid var(--brd)'};border-radius:12px;padding:10px;text-align:center;cursor:pointer">
+        <img src="${url}" style="width:52px;height:52px;margin:0 auto 5px;display:block">
+        <div style="font-size:11.5px;font-weight:700">${ic.name}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('cBody').innerHTML = `<b>🎨 Кастомная иконка MyChat</b>
+      <div style="font-size:11.5px;color:var(--sub)">Выберите уникальный значок приложения (меняет иконку вкладки и экрана входа):</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${grid}</div>`;
+    document.getElementById('cMod').style.display = 'flex';
+  };
+
+  const origOpenSet = window.openSet;
+  window.openSet = function(){
+    origOpenSet();
+    const sBody = document.getElementById('sBody');
+    if(sBody && !document.getElementById('iconSetBtn')){
+      const btn = document.createElement('button');
+      btn.id = 'iconSetBtn';
+      btn.style.background = '#2980B9';
+      btn.textContent = '🎨 Иконка приложения (4 стиля)';
+      btn.onclick = () => { document.getElementById('sMod').style.display = 'none'; openIconPicker(); };
+      sBody.insertBefore(btn, sBody.children);
+    }
+  };
+
+  applyAppIcon(getC('mc_app_icon') || 'classic');
+})();
 </script></body></html>
