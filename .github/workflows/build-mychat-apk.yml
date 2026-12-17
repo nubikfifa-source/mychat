@@ -23,6 +23,8 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Скачивание репозитория
@@ -42,7 +44,7 @@ jobs:
       - name: Принятие лицензий Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
-      - name: Установка Gradle
+      - name: Установка Gradle 8.4
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.4'
@@ -54,7 +56,7 @@ jobs:
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
           if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
-            LAST_TAG=$(gh release list --limit 1 --json tagName -q '..tagName' || echo "")
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.tagName' || echo "")
             if [ -z "$LAST_TAG" ]; then
               NEXT_VER="1.0"
             else
@@ -70,55 +72,64 @@ jobs:
           fi
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
+
       - name: Шифрование index.html / dev_auth.js и сборка APK
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           APP_VER: ${{ steps.ver.outputs.version }}
           RUN_NUM: ${{ github.run_number }}
         run: |
+          set -e
           npm install -g javascript-obfuscator
           rm -rf app android settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle
           mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
 
-          # Обфускация dev_auth.js и встроенного скрипта в index.html
+          # Обфускация dev_auth.js
           if [ -f "dev_auth.js" ]; then
             javascript-obfuscator dev_auth.js --output app/src/main/assets/dev_auth.js --compact true --string-array true --string-array-encoding 'base64'
           fi
 
+          # Обфускация встроенного JS в index.html
           python3 - << 'PY'
-          import re, subprocess
+          import re, subprocess, sys
 
           html = open("index.html", "r", encoding="utf-8").read()
           scripts = list(re.finditer(r'<script>([\s\S]*?)</script>', html))
           if scripts:
               last = scripts[-1]
               open("/tmp/raw_app.js", "w", encoding="utf-8").write(last.group(1))
-              subprocess.run([
+              res = subprocess.run([
                   "javascript-obfuscator", "/tmp/raw_app.js",
                   "--output", "/tmp/obf_app.js",
                   "--compact", "true",
                   "--string-array", "true",
                   "--string-array-encoding", "base64",
                   "--self-defending", "true"
-              ], check=True)
+              ])
+              if res.returncode != 0:
+                  print("ОШИБКА: Обфускация JavaScript не удалась.", file=sys.stderr)
+                  sys.exit(1)
               obf_code = open("/tmp/obf_app.js", "r", encoding="utf-8").read()
               html = html[:last.start(1)] + obf_code + html[last.end(1):]
           open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
           PY
 
+          # Генерация keystore, если он не предоставлен
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > app/mychat.jks
           else
             keytool -genkeypair -noprompt -keystore app/mychat.jks -alias mychat -keyalg RSA -keysize 2048 -validity 10000 -storepass mychat2026 -keypass mychat2026 -dname "CN=MyChat"
           fi
 
+          # Создание файлов Android-проекта
           python3 - << 'PY'
           import os
           ver = os.environ.get("APP_VER", "1.0")
           run_num = os.environ.get("RUN_NUM", "1")
           open("gradle.properties", "w").write("android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n")
           open("settings.gradle", "w").write('rootProject.name = "MyChat"\ninclude ":app"\n')
-          open("build.gradle", "w").write('buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools.build:gradle:8.1.4" } }\nallprojects { repositories { google(); mavenCentral() } }\n')
+          # Используем AGP 8.2.0 для совместимости с Gradle 8.4
+          open("build.gradle", "w").write('buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools.build:gradle:8.2.0" } }\nallprojects { repositories { google(); mavenCentral() } }\n')
           open("app/build.gradle", "w").write(f'''plugins {{ id 'com.android.application' }}
           android {{
               namespace 'com.mychat.app'
@@ -129,14 +140,14 @@ jobs:
               buildTypes {{ release {{ minifyEnabled false; signingConfig signingConfigs.release }} }}
           }}''')
           open("app/src/main/res/drawable/ic_launcher.xml", "w").write('''<?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://android.com" android:width="108dp" android:height="108dp" android:viewportWidth="120" android:viewportHeight="120">
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="120" android:viewportHeight="120">
               <path android:fillColor="#17212B" android:pathData="M0,0h120v120h-120z"/>
               <path android:fillColor="#00E5FF" android:pathData="M60,18L94,32V60C94,82 79,99 60,105C41,99 26,82 26,60V32L60,18Z"/>
               <path android:fillColor="#0E1621" android:pathData="M60,25L87,36V59C87,77 75,91 60,96C45,91 33,77 33,59V36L60,25Z"/>
               <path android:strokeColor="#00E5FF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M40,74V46L60,63L80,46V74"/>
           </vector>''')
           open("app/src/main/AndroidManifest.xml", "w").write('''<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET"/>
               <uses-permission android:name="android.permission.CAMERA"/>
               <uses-permission android:name="android.permission.RECORD_AUDIO"/>
@@ -170,14 +181,22 @@ jobs:
           }''')
           PY
 
+          # Генерация wrapper и сборка
           gradle wrapper --gradle-version 8.4
-          ./gradlew assembleRelease
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
 
       - name: Подготовка файла APK
         run: |
+          set -e
           APK_PATH=$(find . -path "*/build/outputs/apk/release/*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            echo "ОШИБКА: APK-файл не найден!"
+            exit 1
+          fi
           VER_SUFFIX="${{ github.event.inputs.release_type == 'global' && steps.ver.outputs.version || 'dev' }}"
           cp "$APK_PATH" "MyChat-${VER_SUFFIX}.apk"
+          ls -la MyChat-*.apk
 
       - name: Сохранение артефакта (для dev и global)
         uses: actions/upload-artifact@v4
@@ -193,3 +212,4 @@ jobs:
           name: "MyChat ${{ steps.ver.outputs.version }}"
           body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }}."
           files: MyChat-*.apk
+          
