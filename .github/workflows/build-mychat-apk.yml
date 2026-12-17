@@ -29,17 +29,14 @@ jobs:
     steps:
       - name: Скачивание репозитория
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Установка Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Установка Node.js для шифрования кода
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
 
       - name: Принятие лицензий Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
@@ -56,7 +53,7 @@ jobs:
         run: |
           INPUT_VER="${{ github.event.inputs.version }}"
           if [ "$INPUT_VER" = "auto" ] || [ -z "$INPUT_VER" ]; then
-            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.tagName' || echo "")
+            LAST_TAG=$(gh release list --limit 1 --json tagName -q '.tagName' 2>/dev/null || echo "")
             if [ -z "$LAST_TAG" ]; then
               NEXT_VER="1.0"
             else
@@ -64,71 +61,58 @@ jobs:
               MAJOR=$(echo "$CLEAN_VER" | cut -d. -f1)
               MINOR=$(echo "$CLEAN_VER" | cut -d. -f2)
               MINOR=${MINOR:-0}
-              NEXT_MINOR=$((MINOR + 1))
-              NEXT_VER="${MAJOR}.${NEXT_MINOR}"
+              NEXT_VER="${MAJOR}.$((MINOR + 1))"
             fi
           else
             NEXT_VER="${INPUT_VER#v}"
           fi
           echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
           echo "tag=v$NEXT_VER" >> $GITHUB_OUTPUT
+          echo "📦 Сборка версии: $NEXT_VER"
 
-      - name: Шифрование index.html / dev_auth.js и сборка APK
+      - name: Сборка APK (без обфускации)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           APP_VER: ${{ steps.ver.outputs.version }}
           RUN_NUM: ${{ github.run_number }}
         run: |
           set -e
-          npm install -g javascript-obfuscator
           rm -rf app android settings.gradle build.gradle gradle.properties gradlew gradlew.bat gradle
           mkdir -p app/src/main/java/com/mychat/app app/src/main/assets app/src/main/res/drawable
 
-          # Обфускация dev_auth.js
-          if [ -f "dev_auth.js" ]; then
-            javascript-obfuscator dev_auth.js --output app/src/main/assets/dev_auth.js --compact true --string-array true --string-array-encoding 'base64'
+          # Копируем index.html как есть (без обфускации)
+          if [ -f "index.html" ]; then
+            cp index.html app/src/main/assets/index.html
+            echo "✅ index.html скопирован ($(wc -c < index.html) байт)"
+          else
+            echo "❌ index.html не найден!" >&2
+            exit 1
           fi
 
-          # Обфускация встроенного JS в index.html
-          python3 - << 'PY'
-          import re, subprocess, sys
+          # Копируем dev_auth.js если есть (без обфускации)
+          if [ -f "dev_auth.js" ]; then
+            cp dev_auth.js app/src/main/assets/dev_auth.js
+            echo "✅ dev_auth.js скопирован"
+          else
+            echo "⚠️ dev_auth.js не найден — пропускаем"
+          fi
 
-          html = open("index.html", "r", encoding="utf-8").read()
-          scripts = list(re.finditer(r'<script>([\s\S]*?)</script>', html))
-          if scripts:
-              last = scripts[-1]
-              open("/tmp/raw_app.js", "w", encoding="utf-8").write(last.group(1))
-              res = subprocess.run([
-                  "javascript-obfuscator", "/tmp/raw_app.js",
-                  "--output", "/tmp/obf_app.js",
-                  "--compact", "true",
-                  "--string-array", "true",
-                  "--string-array-encoding", "base64",
-                  "--self-defending", "true"
-              ])
-              if res.returncode != 0:
-                  print("ОШИБКА: Обфускация JavaScript не удалась.", file=sys.stderr)
-                  sys.exit(1)
-              obf_code = open("/tmp/obf_app.js", "r", encoding="utf-8").read()
-              html = html[:last.start(1)] + obf_code + html[last.end(1):]
-          open("app/src/main/assets/index.html", "w", encoding="utf-8").write(html)
-          PY
-
-          # Генерация keystore, если он не предоставлен
+          # Keystore
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | tr -d '\n\r ' | base64 -d > app/mychat.jks
+            echo "✅ Keystore распакован из секрета"
           else
             keytool -genkeypair -noprompt -keystore app/mychat.jks -alias mychat -keyalg RSA -keysize 2048 -validity 10000 -storepass mychat2026 -keypass mychat2026 -dname "CN=MyChat"
+            echo "✅ Сгенерирован новый debug-keystore"
           fi
 
-          # Создание файлов Android-проекта
+          # Генерация файлов Android-проекта
           python3 - << 'PY'
           import os
           ver = os.environ.get("APP_VER", "1.0")
           run_num = os.environ.get("RUN_NUM", "1")
           open("gradle.properties", "w").write("android.useAndroidX=true\norg.gradle.jvmargs=-Xmx2048m\n")
           open("settings.gradle", "w").write('rootProject.name = "MyChat"\ninclude ":app"\n')
-          # Используем AGP 8.2.0 для совместимости с Gradle 8.4
           open("build.gradle", "w").write('buildscript { repositories { google(); mavenCentral() }; dependencies { classpath "com.android.tools.build:gradle:8.2.0" } }\nallprojects { repositories { google(); mavenCentral() } }\n')
           open("app/build.gradle", "w").write(f'''plugins {{ id 'com.android.application' }}
           android {{
@@ -181,7 +165,6 @@ jobs:
           }''')
           PY
 
-          # Генерация wrapper и сборка
           gradle wrapper --gradle-version 8.4
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
@@ -191,7 +174,7 @@ jobs:
           set -e
           APK_PATH=$(find . -path "*/build/outputs/apk/release/*.apk" | head -n 1)
           if [ -z "$APK_PATH" ]; then
-            echo "ОШИБКА: APK-файл не найден!"
+            echo "❌ APK-файл не найден!" >&2
             exit 1
           fi
           VER_SUFFIX="${{ github.event.inputs.release_type == 'global' && steps.ver.outputs.version || 'dev' }}"
@@ -204,12 +187,23 @@ jobs:
           name: MyChat-APK-${{ github.event.inputs.release_type }}
           path: MyChat-*.apk
 
-      - name: Публикация в GitHub Releases (только при выборе global)
+      - name: Публикация в GitHub Releases (только global)
         if: github.event.inputs.release_type == 'global'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.ver.outputs.tag }}
-          name: "MyChat ${{ steps.ver.outputs.version }}"
-          body: "Официальный релиз MyChat Android версии ${{ steps.ver.outputs.version }}."
-          files: MyChat-*.apk
-          
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -e
+          echo "🚀 Публикация релиза $TAG (версия $VER)..."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "⚠️ Релиз $TAG уже существует — обновляю файлы (--clobber)"
+            gh release upload "$TAG" MyChat-*.apk --clobber
+            gh release edit "$TAG" --title "MyChat $VER" --latest
+          else
+            gh release create "$TAG" MyChat-*.apk \
+              --title "MyChat $VER" \
+              --notes "Официальный релиз MyChat Android версии $VER." \
+              --latest
+          fi
+          echo "✅ Релиз $TAG успешно опубликован!"
