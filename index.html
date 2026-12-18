@@ -4,7 +4,7 @@
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <script src="dev_auth.js?v=60" onerror="window.__devAuthMissing=true"></script>
 <script>
-/* Видимый баннер JS-ошибок — для отладки */
+/* Видимый баннер JS-ошибок */
 window.addEventListener('error', function(e){
   try{
     let el = document.getElementById('__errBanner');
@@ -59,12 +59,28 @@ body.hacker{
   --sh-sm-in:inset 0 0 4px rgba(0,255,65,.12);
   font-family:monospace;
 }
+body.tg{
+  --bg:#17212b; --side:#1b2633; --top:#1b2633;
+  --in:#1f2c3a; --msg:#243447; --me:#2b5278;
+  --acc:#5288c1; --txt:#f1f5f9; --sub:#8fa3b8; --brd:transparent;
+  --sh-out:6px 6px 14px rgba(0,0,0,.55), -6px -6px 14px rgba(255,255,255,.04);
+  --sh-in:inset 4px 4px 9px rgba(0,0,0,.6), inset -4px -4px 9px rgba(255,255,255,.04);
+  --sh-sm-out:3px 3px 7px rgba(0,0,0,.5), -3px -3px 7px rgba(255,255,255,.04);
+  --sh-sm-in:inset 2px 2px 5px rgba(0,0,0,.6), inset -2px -2px 5px rgba(255,255,255,.04);
+}
+body.mint{
+  --bg:#d8ebe4; --side:#d8ebe4; --top:#d8ebe4;
+  --in:#d8ebe4; --msg:#d8ebe4; --me:#b8e0d2;
+  --acc:#2a9d8f; --txt:#1f3a34; --sub:#5c7f76; --brd:transparent;
+  --sh-out:6px 6px 14px rgba(130,160,150,.5), -6px -6px 14px rgba(255,255,255,.85);
+  --sh-in:inset 4px 4px 9px rgba(130,160,150,.5), inset -4px -4px 9px rgba(255,255,255,.85);
+  --sh-sm-out:3px 3px 7px rgba(130,160,150,.5), -3px -3px 7px rgba(255,255,255,.85);
+  --sh-sm-in:inset 2px 2px 5px rgba(130,160,150,.5), inset -2px -2px 5px rgba(255,255,255,.85);
+}
 
 body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;height:100vh;height:100dvh;display:flex;overflow:hidden;transition:background .25s}
-
 .auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:99;padding:14px;overflow-y:auto}
 .abox{background:var(--side);border:none;border-radius:24px;padding:24px 22px;width:100%;max-width:360px;text-align:center;box-shadow:var(--sh-out)}
-
 input,select{width:100%;background:var(--in);border:none;color:var(--txt);padding:12px;border-radius:12px;font-size:13.5px;outline:none;box-shadow:var(--sh-in);transition:box-shadow .2s}
 input:focus,select:focus{box-shadow:var(--sh-in),0 0 0 2px var(--acc)}
 input[type="checkbox"]{padding:0;box-shadow:none;border-radius:4px}
@@ -72,7 +88,6 @@ button{background:var(--acc);border:none;color:#fff;padding:10px 14px;border-rad
 button:hover{filter:brightness(1.05)}
 button:active{box-shadow:var(--sh-sm-in);transform:scale(.98)}
 body.hacker button{background:#06140A;border:1px solid var(--acc);color:var(--acc)}
-
 .side{width:310px;background:var(--side);border-right:none;display:flex;flex-direction:column;transition:.2s;z-index:20;box-shadow:2px 0 10px rgba(0,0,0,.15)}
 .shdr{padding:14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(127,145,164,.1)}
 .tabs{display:flex;padding:8px 10px 0;gap:5px;border-bottom:1px solid rgba(127,145,164,.1)}
@@ -85,13 +100,11 @@ body.hacker button{background:#06140A;border:1px solid var(--acc);color:var(--ac
 .ritem:hover{background:var(--in);box-shadow:var(--sh-sm-out)}
 .ritem.act{background:var(--in);box-shadow:var(--sh-sm-in)}
 body.discord .ritem{border-radius:8px}body.discord .ava{border-radius:10px}
-
 .main{flex:1;display:flex;flex-direction:column;min-width:0;background-size:cover;background-position:center}
 .top{background:var(--top);padding:12px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid rgba(127,145,164,.1);box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .mbtn{display:none;background:transparent;color:var(--txt);font-size:20px;padding:4px 8px;box-shadow:none}
 .mbtn:active{box-shadow:none;transform:none}
 .pin{background:var(--top);border-bottom:1px solid rgba(127,145,164,.1);padding:8px 14px;display:none;align-items:center;gap:8px;font-size:12px;cursor:pointer}
-
 .chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .mrow{display:flex;gap:8px;align-items:flex-end;max-width:84%;align-self:flex-start}
 .mrow.me{align-self:flex-end;flex-direction:row-reverse}
@@ -101,7 +114,6 @@ body.discord .ritem{border-radius:8px}body.discord .ava{border-radius:10px}
 body.discord .mrow,body.discord .mrow.me{max-width:100%;width:100%;align-self:stretch;flex-direction:row;align-items:flex-start}
 body.discord .msg,body.discord .mrow.me .msg{background:transparent;padding:2px 4px;flex:1;box-shadow:none}
 .msg.sys{align-self:center;background:var(--in);color:#FFD740;font-size:12px;text-align:center;max-width:92%;box-shadow:var(--sh-sm-in);padding:8px 14px;border-radius:14px}
-
 .meta{font-size:11.5px;color:var(--acc);font-weight:700;margin-bottom:2px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;cursor:pointer}
 .bdg{font-size:9.5px;padding:1px 5px;border-radius:5px;color:#fff}
 .b-dev{background:#FF4B91}.b-devh{background:linear-gradient(135deg,#00B0FF,#7C4DFF);font-weight:800}.b-adm{background:#E67E22}.b-mod{background:#2ECC71}.b-jrm{background:#1ABC9C}.b-own{background:#9B59B6}
@@ -114,18 +126,13 @@ body.discord .msg,body.discord .mrow.me .msg{background:transparent;padding:2px 
 .aura-bot{color:#00E5FF !important;font-weight:700;text-shadow:0 0 8px #00E5FF,0 0 16px #00B8D4}
 .cvid{width:170px;height:170px;border-radius:50%;object-fit:cover;border:3px solid var(--acc);margin-top:4px;display:block;box-shadow:var(--sh-out)}
 .pvid{max-width:230px;width:100%;border-radius:14px;margin-top:6px;display:block;box-shadow:var(--sh-out)}
-
 .bar{background:var(--top);padding:10px;display:flex;gap:6px;align-items:center;border-top:1px solid rgba(127,145,164,.1);flex-wrap:nowrap;box-shadow:0 -2px 8px rgba(0,0,0,.12)}
 .bar input{flex:1;min-width:60px}
 .bar button{padding:9px 11px;flex-shrink:0}
-
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:80;padding:14px}
 .mbox{background:var(--side);border:none;border-radius:22px;padding:18px;width:100%;max-width:380px;max-height:86vh;overflow-y:auto;display:flex;flex-direction:column;gap:9px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
-
 .cbar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--side);border:none;border-radius:16px;padding:12px 16px;display:none;gap:10px;align-items:center;z-index:150;width:92%;max-width:480px;font-size:12px;box-shadow:var(--sh-out)}
-
 .foot{background:var(--top);text-align:center;font-size:10.5px;color:var(--sub);padding:5px;border-top:1px solid rgba(127,145,164,.1);cursor:pointer}
-
 @media(max-width:700px){
   .side{position:fixed;left:-330px;top:0;bottom:0;width:310px}
   .side.open{left:0}
@@ -226,7 +233,12 @@ const SECRET_KEY='MC_DEV_VAULT_2026_ULTRA';
 const BAD_W=['порн','porn','xxx','секс','sex','хентай','hentai','nsfw','nude','слив','интим','бесплатные гемы','free gems','взлом аккаунта','раздача робуксов','казино','casino','ставки на спорт','1xbet','крипто раздача','airdrop claim','скам','scam'];
 let curU='',curPhone='',curMail='',curAva='',myIp='0.0.0.0',myCode='',myUid='',isDev=false,isBot=false,cli=null,seen=new Set(),curId=SYS_ID,curTit='🔔 Системные уведомления',flt='all',lastS=0,bIdx=0,strikes={},avaCache={};
 const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-let st=JSON.parse(localStorage.getItem('mc_st')||'{"allUsers":{},"usernames":{},"roles":{},"muted":{},"banned":{},"frozen":{},"bIps":{},"banInfo":{},"uIps":{},"uCodes":{},"uPhones":{},"friends":{},"stars":{},"newClaimed":{},"ver":{},"owner":"","antispam":false,"locked":false,"maint":false,"pin":null}');
+
+const DEFAULT_ST={"allUsers":{},"usernames":{},"roles":{},"muted":{},"banned":{},"frozen":{},"bIps":{},"banInfo":{},"uIps":{},"uCodes":{},"uPhones":{},"friends":{},"stars":{},"newClaimed":{},"ver":{},"pass":{},"owner":"","antispam":false,"locked":false,"maint":false,"pin":null};
+let _savedSt={};try{_savedSt=JSON.parse(localStorage.getItem('mc_st')||'{}');}catch(e){}
+let st=Object.assign({},DEFAULT_ST,_savedSt);
+['allUsers','usernames','roles','muted','banned','frozen','bIps','banInfo','uIps','uCodes','uPhones','friends','stars','newClaimed','ver','pass'].forEach(k=>{if(!st[k]||typeof st[k]!=='object')st[k]={};});
+
 let rms=[];
 
 fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>{if(d&&d.ip){myIp=d.ip;chkBan();}}).catch(()=>{});
@@ -250,59 +262,90 @@ function role(u,d=false){
   return k?st.roles[k]:'USER';
 }
 let failAttempts=0,lockUntil=0;
-async function verify2FA(acc,cb){
-  if(Date.now()<lockUntil)return alert(`🔒 Слишком много попыток! Подождите ${Math.ceil((lockUntil-Date.now())/60000)} мин.`);
-  const code=String(Math.floor(100000+Math.random()*900000)),er=document.getElementById('aErr');
-  er.textContent='📨 Отправляем 2FA-код на nu***fa@gmail.com...';
-  try{
-    const res=await fetch('https://api.emailjs.com/api/v1.0/email/send',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({service_id:MAIL_CFG.srv,template_id:MAIL_CFG.tpl,user_id:MAIL_CFG.pub,template_params:{to_email:MAIL_CFG.to,email:MAIL_CFG.to,to_name:acc,from_name:'MyChat Security',message:`Код входа в ${acc}: ${code}`,code,account:acc}})
+
+async function fetchGlobalState(timeout=2500){
+  return new Promise((resolve)=>{
+    if(typeof mqtt==='undefined'){ resolve(null); return; }
+    let done=false;
+    const c=mqtt.connect(BR[0],{clientId:'auth_'+Math.random().toString(36).slice(2,8),connectTimeout:timeout});
+    const timer=setTimeout(()=>{ if(!done){done=true; try{c.end(true);}catch(e){} resolve(null);} }, timeout);
+    c.on('connect',()=>{ c.subscribe('mychat/v5/global_st'); });
+    c.on('message',(tp,pl)=>{
+      if(tp==='mychat/v5/global_st'){
+        try{
+          const data=JSON.parse(decodeURIComponent(escape(atob(pl.toString()))));
+          if(data && data.cmd==='ST' && data.d){
+            done=true; clearTimeout(timer); try{c.end(true);}catch(e){}
+            resolve(data.d);
+          }
+        }catch(e){}
+      }
     });
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    er.textContent='';
-    const inp=prompt(`🔐 Код отправлен на nu***fa@gmail.com.\nВведите 6-значный код для входа в ${acc}:`);
-    if(inp&&inp.trim()===code){failAttempts=0;cb();}
-    else{failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;alert('❌ Неверный 2FA-код!');}
-  }catch(e){
-    er.textContent='';
-    const inp=prompt(`⚠️ Почтовый шлюз временно недоступен.\nРезервный код безопасности MyChat для ${acc}: ${code}\n\nВведите этот код для подтверждения входа:`);
-    if(inp&&inp.trim()===code){failAttempts=0;cb();}
-    else{failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;alert('❌ Неверный код!');}
-  }
+    c.on('error',()=>{ if(!done){done=true; clearTimeout(timer); try{c.end(true);}catch(e){} resolve(null);} });
+  });
 }
-function doAuth(){
+
+async function doAuth(){
   if(Date.now()<lockUntil){document.getElementById('aErr').textContent='🔒 Вход временно заблокирован (защита от подбора)';return;}
   if(!document.getElementById('agChk').checked){document.getElementById('aErr').textContent='Примите Пользовательское соглашение!';return;}
   const u=document.getElementById('lNick').value.trim(),ph=document.getElementById('lPhone').value.trim(),m=document.getElementById('lMail').value.trim(),p=document.getElementById('lPass').value.trim(),e=document.getElementById('aErr'),low=u.toLowerCase();
   if(st.maint&&low!=='animefre4k'&&low!=='mychat'){e.textContent='🛠 Идут тех. работы! Вход разрешён только [DEV] и боту MyChat.';return;}
   if(!u||!p){e.textContent='Введите постоянный ник и пароль';return;}
+
   if(low===BOT_U.toLowerCase()){
     if(p!==BOT_P){failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;e.textContent='Неверный пароль системного бота';return;}
-    verify2FA(BOT_U,()=>{isBot=true;isDev=false;curU=BOT_U;curPhone='';curMail=m;saveS();init();});return;
+    isBot=true;isDev=false;curU=BOT_U;curPhone='';curMail=m;saveS();init();return;
   }
+
   if(low==='animefre4k'){
     const ok=window.MyChatDev?window.MyChatDev.checkPass(u,p):(p==='askmeordead1234');
     if(!ok){failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;e.textContent='Неверный пароль разработчика';return;}
-    verify2FA('animefre4k',()=>{
-      if(window.MyChatDev&&window.MyChatDev.startChallenge)window.MyChatDev.startChallenge(()=>{isDev=true;isBot=false;curU='animefre4k';curPhone='';curMail=m;saveS();init();});
-      else{isDev=true;isBot=false;curU='animefre4k';curPhone='';curMail=m;saveS();init();}
-    });return;
+    const doEnter=()=>{isDev=true;isBot=false;curU='animefre4k';curPhone='';curMail=m;saveS();init();};
+    if(window.MyChatDev&&window.MyChatDev.startChallenge)window.MyChatDev.startChallenge(doEnter);
+    else doEnter();
+    return;
   }
+
+  e.textContent='🔎 Проверяем аккаунт...';
+  let cloudState=null;
+  try{ cloudState=await fetchGlobalState(2500); }catch(_){}
+  if(cloudState){
+    Object.assign(st,DEFAULT_ST,cloudState);
+    ['allUsers','usernames','roles','muted','banned','frozen','bIps','banInfo','uIps','uCodes','uPhones','friends','stars','newClaimed','ver','pass'].forEach(k=>{if(!st[k]||typeof st[k]!=='object')st[k]={};});
+  }
+  e.textContent='';
+
   const db=JSON.parse(localStorage.getItem('mc_u')||'{}');
-  const inCloud=st.allUsers&&Object.keys(st.allUsers).some(k=>k.toLowerCase()===low);
-  if(!db[u]&&inCloud){
-    const code=String(Math.floor(100000+Math.random()*900000)),d=new Date();
-    const pkt={id:'2fa_'+Date.now(),u:BOT_U,ip:'SEC',d:false,a:getAva(BOT_U),text:`🔐 Код для входа в @${u} с нового устройства: <b>${code}</b>`,tm:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-    const tc=mqtt.connect(BR[0],{clientId:'sec_'+Math.random().toString(36).slice(2,7)});
-    tc.on('connect',()=>{tc.publish('mychat/v5/priv_2fa/'+hsh(low),btoa(unescape(encodeURIComponent(JSON.stringify(pkt)))));setTimeout(()=>tc.end(true),700);});
-    const ent=prompt(`🔐 Аккаунт @${u} уже активен на другом устройстве.\nМы отправили 6-значный код в ваш личный чат «🔐 Коды входа (Личный)».\nВведите код:`);
-    if(!ent||ent.trim()!==code){alert('❌ Неверный код подтверждения!');return;}
+  const cloudPass=(st.pass&&st.pass[low])||null;
+  const cloudUser=st.allUsers&&Object.keys(st.allUsers).find(k=>k.toLowerCase()===low);
+  const inCloud=!!(cloudPass||cloudUser);
+
+  if(inCloud){
+    if(cloudPass && cloudPass!==hsh(p)){
+      failAttempts++; if(failAttempts>=3)lockUntil=Date.now()+600000;
+      e.textContent='❌ Неверный пароль'; return;
+    }
+    if(!cloudPass && db[u] && db[u]!==hsh(p)){
+      e.textContent='❌ Неверный пароль'; return;
+    }
+  } else {
+    if(db[u] && db[u]!==hsh(p)){
+      e.textContent='Этот ник уже занят (неверный пароль)'; return;
+    }
   }
-  if(db[u]&&db[u]!==hsh(p)){e.textContent='Этот ник уже занят (неверный пароль)';return;}
-  db[u]=hsh(p);localStorage.setItem('mc_u',JSON.stringify(db));isDev=false;isBot=false;curU=u;curPhone=ph;curMail=m;
-  if(getC('mc_th')==='hacker')setTh('dark');saveS();init();
+
+  if(!st.pass) st.pass={};
+  st.pass[low]=hsh(p);
+  if(!st.allUsers) st.allUsers={};
+  if(!st.allUsers[u]) st.allUsers[u]={uid:getUid(u),joined:Date.now()};
+  st.allUsers[u].pass=hsh(p);
+  db[u]=hsh(p); localStorage.setItem('mc_u',JSON.stringify(db));
+
+  isDev=false;isBot=false;curU=u;curPhone=ph;curMail=m;
+  if(getC('mc_th')==='hacker')setTh('dark');
+  saveS(); init();
 }
+
 function googleAuth(){
   if(st.maint)return alert('🛠 Идут тех. работы!');
   if(!document.getElementById('agChk').checked){document.getElementById('aErr').textContent='Примите Соглашение!';return;}
@@ -491,7 +534,6 @@ function swRoom(id,t){
         if(!hist.some(x=>x.id===data.id)){
           hist.push(data);localStorage.setItem('mc_h_'+mySecId,JSON.stringify(hist.slice(-50)));
           if(curId===mySecId)renMsg(data);
-          alert(`🔐 Код входа с нового устройства пришёл в ваш личный чат «🔐 Коды входа (Личный)»!`);
         }
         return;
       }
@@ -525,7 +567,11 @@ function onPkt(m){
     if(++rxCnt>12)return;
   }
   if(m.cmd==='CLR'){document.getElementById('chat').innerHTML='';seen.clear();localStorage.removeItem('mc_h_'+curId);return;}
-  if(m.cmd==='ST'){Object.assign(st,m.d);purgeImm();saveSt();upPin();upStaff();applyUI();seen.clear();document.getElementById('chat').innerHTML='';JSON.parse(localStorage.getItem('mc_h_'+curId)||'[]').forEach(renMsg);return;}
+  if(m.cmd==='ST'){
+    Object.assign(st,DEFAULT_ST,m.d||{});
+    ['allUsers','usernames','roles','muted','banned','frozen','bIps','banInfo','uIps','uCodes','uPhones','friends','stars','newClaimed','ver','pass'].forEach(k=>{if(!st[k]||typeof st[k]!=='object')st[k]={};});
+    purgeImm();saveSt();upPin();upStaff();applyUI();seen.clear();document.getElementById('chat').innerHTML='';JSON.parse(localStorage.getItem('mc_h_'+curId)||'[]').forEach(renMsg);return;
+  }
   renMsg(m);
 }
 function renMsg(m){
@@ -663,9 +709,9 @@ const APP_ICONS=[{id:'classic',n:'🛡 Классик (MyChat)',s:`<svg xmlns="h
 function applyIcon(id){const ic=APP_ICONS.find(x=>x.id===id)||APP_ICONS[0];setC('mc_icon',ic.id);const u='data:image/svg+xml;utf8,'+encodeURIComponent(ic.s);let l=document.querySelector("link[rel*='icon']");if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l);}l.href=u;const b=document.getElementById('brandLogo');if(b)b.src=u;}
 applyIcon(getC('mc_icon')||'classic');
 function openIcons(){document.getElementById('cBody').innerHTML=`<b>🎨 Кастомные иконки MyChat</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${APP_ICONS.map(ic=>`<div onclick="applyIcon('${ic.id}');closeM()" style="background:var(--in);border-radius:12px;padding:10px;text-align:center;cursor:pointer"><img src="data:image/svg+xml;utf8,${encodeURIComponent(ic.s)}" style="width:48px;height:48px;margin:0 auto 4px;display:block"><div style="font-size:11.5px;font-weight:700">${ic.n}</div></div>`).join('')}</div>`;document.getElementById('cMod').style.display='flex';}
-function openStarsDev(){if(!isDev)return;const opts=getAllPlatformUsers().map(u=>`<option value="${u}">${getDisp(u)} (@${u}) • #${getUid(u)} (${st.stars[u]||0} ⭐)</option>`).join('');document.getElementById('cBody').innerHTML=`<b>⭐ Выдача звёзд (Все юзеры)</b><select onchange="document.getElementById('stT').value=this.value">${opts}</select><input id="stT" value="${curU}" placeholder="Постоянный ник..."><input id="stC" type="number" value="1000"><button style="background:#F39C12;color:#000" onclick="const u=v('stT'),c=Math.floor(Number(v('stC')));if(!u||!c)return;st.stars[u]=(st.stars[u]||0)+c;sync('✨ Выдано '+c+' ⭐ '+getDisp(u));closeM()">✨ Выдать звёзды</button>`;document.getElementById('cMod').style.display='flex';}
+function openStarsDev(){if(!isDev)return;const opts=getAllPlatformUsers().map(u=>`<option value="${u}">${getDisp(u)} (@${u}) • #${getUid(u)} (${(st.stars&&st.stars[u])||0} ⭐)</option>`).join('');document.getElementById('cBody').innerHTML=`<b>⭐ Выдача звёзд (Все юзеры)</b><select onchange="document.getElementById('stT').value=this.value">${opts}</select><input id="stT" value="${curU}" placeholder="Постоянный ник..."><input id="stC" type="number" value="1000"><button style="background:#F39C12;color:#000" onclick="const u=v('stT'),c=Math.floor(Number(v('stC')));if(!u||!c)return;st.stars[u]=(st.stars[u]||0)+c;sync('✨ Выдано '+c+' ⭐ '+getDisp(u));closeM()">✨ Выдать звёзды</button>`;document.getElementById('cMod').style.display='flex';}
 function togFr(t){if(!t||t.toLowerCase()===curU.toLowerCase())return;if(!st.friends[curU])st.friends[curU]=[];if(!st.friends[t])st.friends[t]=[];const i=st.friends[curU].indexOf(t);if(i===-1){st.friends[curU].push(t);if(!st.friends[t].includes(curU))st.friends[t].push(curU);sync(`🤝 ${getDisp(curU)} и ${getDisp(t)} теперь друзья!`);}else{st.friends[curU].splice(i,1);const j=st.friends[t].indexOf(curU);if(j!==-1)st.friends[t].splice(j,1);sync(`💔 ${getDisp(curU)} удалил ${getDisp(t)} из друзей`);}openProf(t);}
-function openProf(u,m=null){if(!u)return;const fl=st.friends[u]||[],r=role(u,u.toLowerCase()==='animefre4k'),vt=(st.ver&&st.ver[u])||'',isB=u.toLowerCase()==='mychat',cd=(st.uCodes&&st.uCodes[u])||('MC-'+hsh(u.toLowerCase()).toUpperCase().slice(0,5)),av=getAva(u)||(m&&m.a)||'',dName=getDisp(u),uid=getUid(u);const bg=isB?botMark:(prefHtml(r)+(r!=='DEV'&&vt==='blue'?' <span class="b-blue">✔</span>':(r!=='DEV'&&vt==='gray'?' <span class="b-gray">✔</span>':'')));const ba=av?`<img src="${av}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;margin:0 auto">`:`<div style="width:68px;height:68px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin:0 auto">${dName.charAt(0).toUpperCase()}</div>`;const isF=(st.friends[curU]||[]).includes(u);const fh=fl.length?fl.map(f=>`<div onclick="openProf('${f.replace(/'/g,"\\'")}')" style="padding:5px 8px;background:var(--in);border-radius:8px;cursor:pointer;font-size:12px">👤 ${getDisp(f)} (@${f}) ›</div>`).join(''):'<div style="font-size:11px;color:var(--sub)">Нет друзей</div>';document.getElementById('cBody').innerHTML=`${ba}<div style="text-align:center;font-weight:700;font-size:15px">${dName} ${bg}</div><div style="text-align:center;font-size:11px;color:var(--sub)">Логин: <b>@${u}</b> • ID: <b>#${uid}</b> • Код: ${cd}<br>Друзей: ${fl.length} • Звёзд: <b style="color:#FFD740">${st.stars[u]||0} ⭐</b></div>${u.toLowerCase()===curU.toLowerCase()?`<button onclick="copyCode()">📋 Код: ${cd}</button>`:`<button style="background:${isF?'#566573':'#27AE60'}" onclick="togFr('${u.replace(/'/g,"\\'")}')">${isF?'✔ В друзьях':'➕ Добавить в друзья'}</button><button style="background:#F39C12;color:#000" onclick="const c=prompt('Подарить звёзд (у вас: '+(st.stars[curU]||0)+'):','5');if(c&&Number(c)>0&&Number(c)<=(st.stars[curU]||0)){st.stars[curU]-=Number(c);st.stars['${u}']=(st.stars['${u}']||0)+Number(c);sync('🎁 '+getDisp(curU)+' подарил '+c+' ⭐ '+getDisp('${u}'));openProf('${u}');}">🎁 Подарить звёзды</button>`}<div style="font-size:11px;font-weight:700;color:var(--acc)">👥 Друзья (${fl.length}):</div><div style="max-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">${fh}</div>`;document.getElementById('cMod').style.display='flex';}
+function openProf(u,m=null){if(!u)return;const fl=st.friends[u]||[],r=role(u,u.toLowerCase()==='animefre4k'),vt=(st.ver&&st.ver[u])||'',isB=u.toLowerCase()==='mychat',cd=(st.uCodes&&st.uCodes[u])||('MC-'+hsh(u.toLowerCase()).toUpperCase().slice(0,5)),av=getAva(u)||(m&&m.a)||'',dName=getDisp(u),uid=getUid(u);const bg=isB?botMark:(prefHtml(r)+(r!=='DEV'&&vt==='blue'?' <span class="b-blue">✔</span>':(r!=='DEV'&&vt==='gray'?' <span class="b-gray">✔</span>':'')));const ba=av?`<img src="${av}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;margin:0 auto">`:`<div style="width:68px;height:68px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin:0 auto">${dName.charAt(0).toUpperCase()}</div>`;const isF=(st.friends[curU]||[]).includes(u);const fh=fl.length?fl.map(f=>`<div onclick="openProf('${f.replace(/'/g,"\\'")}')" style="padding:5px 8px;background:var(--in);border-radius:8px;cursor:pointer;font-size:12px">👤 ${getDisp(f)} (@${f}) ›</div>`).join(''):'<div style="font-size:11px;color:var(--sub)">Нет друзей</div>';document.getElementById('cBody').innerHTML=`${ba}<div style="text-align:center;font-weight:700;font-size:15px">${dName} ${bg}</div><div style="text-align:center;font-size:11px;color:var(--sub)">Логин: <b>@${u}</b> • ID: <b>#${uid}</b> • Код: ${cd}<br>Друзей: ${fl.length} • Звёзд: <b style="color:#FFD740">${(st.stars&&st.stars[u])||0} ⭐</b></div>${u.toLowerCase()===curU.toLowerCase()?`<button onclick="copyCode()">📋 Код: ${cd}</button>`:`<button style="background:${isF?'#566573':'#27AE60'}" onclick="togFr('${u.replace(/'/g,"\\'")}')">${isF?'✔ В друзьях':'➕ Добавить в друзья'}</button><button style="background:#F39C12;color:#000" onclick="const c=prompt('Подарить звёзд (у вас: '+(st.stars[curU]||0)+'):','5');if(c&&Number(c)>0&&Number(c)<=(st.stars[curU]||0)){st.stars[curU]-=Number(c);st.stars['${u}']=(st.stars['${u}']||0)+Number(c);sync('🎁 '+getDisp(curU)+' подарил '+c+' ⭐ '+getDisp('${u}'));openProf('${u}');}">🎁 Подарить звёзды</button>`}<div style="font-size:11px;font-weight:700;color:var(--acc)">👥 Друзья (${fl.length}):</div><div style="max-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">${fh}</div>`;document.getElementById('cMod').style.display='flex';}
 function chUsername(){const n=prompt('Новый Юзернейм (логин @'+curU+' не меняется):',getDisp(curU));if(!n||!n.trim())return;const cl=n.trim().slice(0,24);if(!isDev&&isProt(cl))return alert('Зарезервировано!');if(!st.usernames)st.usernames={};st.usernames[curU]=cl;sync(`✏️ @${curU} (#${myUid}) сменил юзернейм на «${cl}»`);init();}
 function openStks(){const list=[{type:'emoji',icon:'❤️‍🔥'},{type:'emoji',icon:'😎'},{type:'emoji',icon:'🤣'},{type:'emoji',icon:'🔨'},{type:'emoji',icon:'👑'},{type:'badge',text:'ПРИВЕТ! 👋',bg:'#3390EC'},{type:'badge',text:'СТОП СКАМ 🚫',bg:'#E53935'}];document.getElementById('cBody').innerHTML=`<b>🎭 Стикеры</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${list.map(s=>`<div onclick='closeM();send({stk:${JSON.stringify(s)}})' style="background:var(--in);border-radius:10px;padding:10px;text-align:center;cursor:pointer;font-size:${s.icon?'28px':'11px'};font-weight:700">${s.icon||s.text}</div>`).join('')}</div>`;document.getElementById('cMod').style.display='flex';}
 function openAccSw(){const rows=getAccs().map(a=>`<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:${a.u.toLowerCase()===curU.toLowerCase()?'var(--me)':'var(--in)'};border-radius:10px"><div onclick="swAcc('${a.u.replace(/'/g,"\\'")}')" style="flex:1;cursor:pointer;font-weight:600;font-size:13px">${getDisp(a.u)} (@${a.u})</div><button onclick="setC('mc_accs',JSON.stringify(getAccs().filter(x=>x.u!=='${a.u}')),365);openAccSw()" style="background:#922B21;padding:3px 7px;font-size:11px">✕</button></div>`).join('');document.getElementById('cBody').innerHTML=`<b>🔄 Аккаунты</b>${rows}<button style="background:#27AE60" onclick="closeM();document.getElementById('authScreen').style.display='flex'">➕ Добавить аккаунт</button>`;document.getElementById('cMod').style.display='flex';}
@@ -682,7 +728,7 @@ function sendVid(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileRea
 function upAva(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=64;c.height=64;c.getContext('2d').drawImage(im,0,0,64,64);curAva=c.toDataURL('image/jpeg',0.72);setAvaCloud(curU,curAva);saveS();init();openSet();};im.src=e.target.result;};r.readAsDataURL(f);}
 function expBak(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('mc_'))d[k]=localStorage.getItem(k);}const a=document.createElement('a');a.href='data:application/json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));a.download='mychat_backup.json';a.click();}
 function impBak(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);Object.keys(d).forEach(k=>{if(!k.startsWith('mc_'))return;if(k==='mc_s'){try{const s=JSON.parse(d[k]);if(s&&s.u){const isD=(s.u.toLowerCase()==='animefre4k'||!!s.d);s.d=isD;s.sig=hsh(s.u+':'+(isD?'DEV':'U')+':MC_SEC_2026');setC('mc_s',JSON.stringify(s),365);}}catch(er){}}else if(['mc_accs','mc_th','mc_fs','mc_ff','mc_cok'].includes(k))setC(k,d[k],365);else localStorage.setItem(k,d[k]);});alert('✅ Бэкап восстановлен!');location.reload();}catch(x){alert('❌ Ошибка файла бэкапа');}};r.readAsText(f);}
-function openSet(){document.getElementById('sBody').innerHTML=`<b>⚙ Настройки • ${getDisp(curU)}</b><div style="font-size:11px;color:var(--sub)">Логин: @${curU} (нельзя сменить) • ID: #${myUid} • Звёзд: <b style="color:#FFD740">${(st.stars&&st.stars[curU])||0} ⭐</b></div><input type="file" id="aIn" accept="image/*" style="display:none" onchange="upAva(this)"><button style="background:#8E44AD" onclick="document.getElementById('sMod').style.display='none';openAccSw()">🔄 Сменить / добавить аккаунт</button><button onclick="chUsername()">✏️ Изменить Юзернейм</button><button style="background:#2980B9" onclick="document.getElementById('sMod').style.display='none';openIcons()">🎨 Иконка приложения (4 стиля)</button><button onclick="copyCode()">📋 Мой код (${myCode})</button><button onclick="document.getElementById('aIn').click()">🖼 Сменить аватарку (ПК↔Телефон)</button><button style="background:#16A085" onclick="document.getElementById('sMod').style.display='none';openLegal('terms')">📜 Соглашение, Условия и Защита</button><div style="font-size:11px;color:var(--sub)">ТЕМЫ ОФОРМЛЕНИЯ</div><button onclick="setTh('dark')">🌙 Тёмная тема</button><button onclick="setTh('light')">☀️ Светлая тема</button><button style="background:#5865F2" onclick="setTh('discord')">🎮 Игровая тема (Фиолетовая)</button>${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTh(\'hacker\')">👾 Хакерская [DEV]</button>':''}<button style="background:#1F618D" onclick="expBak()">💾 Бэкап</button><button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Выйти</button>`;document.getElementById('sMod').style.display='flex';}
+function openSet(){document.getElementById('sBody').innerHTML=`<b>⚙ Настройки • ${getDisp(curU)}</b><div style="font-size:11px;color:var(--sub)">Логин: @${curU} (нельзя сменить) • ID: #${myUid} • Звёзд: <b style="color:#FFD740">${(st.stars&&st.stars[curU])||0} ⭐</b></div><input type="file" id="aIn" accept="image/*" style="display:none" onchange="upAva(this)"><button style="background:#8E44AD" onclick="document.getElementById('sMod').style.display='none';openAccSw()">🔄 Сменить / добавить аккаунт</button><button onclick="chUsername()">✏️ Изменить Юзернейм</button><button style="background:#2980B9" onclick="document.getElementById('sMod').style.display='none';openIcons()">🎨 Иконка приложения (4 стиля)</button><button onclick="copyCode()">📋 Мой код (${myCode})</button><button onclick="document.getElementById('aIn').click()">🖼 Сменить аватарку (ПК↔Телефон)</button><button style="background:#16A085" onclick="document.getElementById('sMod').style.display='none';openLegal('terms')">📜 Соглашение, Условия и Защита</button><div style="font-size:11px;color:var(--sub)">ТЕМЫ ОФОРМЛЕНИЯ (Неоморфизм)</div><button onclick="setTh('dark')">🌙 Тёмная (Нео)</button><button onclick="setTh('light')">☀️ Светлая (Нео)</button><button style="background:#5288c1" onclick="setTh('tg')">✈️ Telegram Blue (Нео)</button><button style="background:#2a9d8f" onclick="setTh('mint')">🌿 Мятная (Нео)</button><button style="background:#5865F2" onclick="setTh('discord')">🎮 Discord (Нео)</button>${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTh(\'hacker\')">👾 Хакерская [DEV]</button>':''}<button style="background:#1F618D" onclick="expBak()">💾 Бэкап</button><button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Выйти</button>`;document.getElementById('sMod').style.display='flex';}
 try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d?'DEV':'U')+':MC_SEC_2026')){curU=s.u;curPhone=s.ph||'';curMail=s.m||'';isDev=(s.u.toLowerCase()==='animefre4k'||!!s.d);isBot=(s.u.toLowerCase()===BOT_U.toLowerCase()||!!s.b);init();}}catch(e){console.error('[MyChat] init from cookie failed:',e);}
 document.querySelectorAll('button').forEach(b=>{if(b.textContent.trim()==='⚙')b.onclick=()=>openSet();});
 (function setupPlatformShortcuts(){
