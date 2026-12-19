@@ -134,7 +134,7 @@ body.discord .msg,body.discord .mrow.me .msg{background:transparent;padding:2px 
 const BOT_U='MyChat',BOT_P='MyChat228',SYS_ID='sys_notifs',SEC_PFX='sec_vault_',IMMUNE=['animefre4k','mychat'];
 const SECRET_KEY='MC_DEV_VAULT_2026_ULTRA';
 const BAD_W=['порн','porn','xxx','секс','sex','хентай','hentai','nsfw','nude','слив','интим','бесплатные гемы','free gems','взлом аккаунта','раздача робуксов','казино','casino','ставки на спорт','1xbet','крипто раздача','airdrop claim','скам','scam'];
-let curU='',curPhone='',curMail='',curAva='',myIp='0.0.0.0',myCode='',myUid='',isDev=false,isBot=false,cli=null,seen=new Set(),curId=SYS_ID,curTit='🔔 Системные уведомления',flt='all',lastS=0,bIdx=0,strikes={},avaCache={};
+let curU='',curPhone='',curMail='',curAva='',myIp='0.0.0.0',myCode='',myUid='',isDev=false,isBot=false,cli=null,seen=new Set(),curId=SYS_ID,curTit='🔔 Системные уведомления',flt='all',lastS=0,bIdx=0,strikes={},avaCache={},supHistory=[];
 const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const DEFAULT_ST={"allUsers":{},"usernames":{},"roles":{},"muted":{},"banned":{},"frozen":{},"bIps":{},"banInfo":{},"uIps":{},"uCodes":{},"uPhones":{},"friends":{},"stars":{},"newClaimed":{},"ver":{},"pass":{},"owner":"","antispam":false,"locked":false,"maint":false,"pin":null};
 const OBJ_KEYS=['allUsers','usernames','roles','muted','banned','frozen','bIps','banInfo','uIps','uCodes','uPhones','friends','stars','newClaimed','ver','pass'];
@@ -405,7 +405,53 @@ function openCtx(m){const mr=role(curU,isDev);if(mr==='USER')return;let h=`<b>${
 function openDev(){if(!isDev)return;const us=getAllPlatformUsers().filter(u=>!isProt(u));document.getElementById('cBody').innerHTML=`<b>⚡ Роли и галочки (Все юзеры)</b><select onchange="document.getElementById('tn').value=this.value"><option value="">-- Выбрать из всех --</option>${us.map(u=>`<option value="${u}">${getDisp(u)} (@${u}) • #${getUid(u)}</option>`).join('')}</select><input id="tn" placeholder="Постоянный ник..."><button style="background:linear-gradient(135deg,#00B0FF,#7C4DFF)" onclick="st.roles[v('tn')]='DEV_HELPER';sync('💠 [DEV HELPER]: '+v('tn'));closeM()">💠 [DEV HELPER] (Выше Админа)</button><button style="background:#D35400" onclick="st.roles[v('tn')]='ADMIN';sync('⭐ ADMIN: '+v('tn'));closeM()">⭐ [ADMIN]</button><button style="background:#27AE60" onclick="st.roles[v('tn')]='MODER';sync('🛡 MODER: '+v('tn'));closeM()">🛡 [MODER]</button><button style="background:#2980B9" onclick="st.ver[v('tn')]='blue';sync('🔵 Синяя: '+v('tn'));closeM()">🔵 Синяя галочка</button><button style="background:#7F8C8D" onclick="st.ver[v('tn')]='gray';sync('⚪ Серая: '+v('tn'));closeM()">⚪ Серая галочка</button><button style="background:#566573" onclick="delete st.roles[v('tn')];sync('👤 Снято: '+v('tn'));closeM()">❌ Снять роль</button>`;document.getElementById('cMod').style.display='flex';}
 function fakeDevBan(){if(!isDev)return;document.getElementById('banTit').innerHTML='🧪 ФЕЙКОВЫЙ БАН [DEV]';document.getElementById('banMsg').innerHTML='Тестовый фейк-бан разработчика.<button style="margin-top:10px;width:100%;background:#27AE60" onclick="document.getElementById(\'banScr\').style.display=\'none\'">✅ Закрыть</button>';document.getElementById('supBtnBan').style.display='block';document.getElementById('banScr').style.display='flex';}
 function purgeBad(){const k='mc_h_'+curId,a=JSON.parse(localStorage.getItem(k)||'[]'),c=a.filter(m=>m.sys||role(m.u,!!m.d)==='DEV'||!hasBad(m.text));localStorage.setItem(k,JSON.stringify(c));seen.clear();document.getElementById('chat').innerHTML='';c.forEach(renMsg);sync('🛡 Чат очищен');}
-function openSup(){const ipD=st.banInfo['ip_'+myIp],uD=curU&&st.banInfo['u_'+curU.toLowerCase()];if((ipD&&ipD.noAppeal)||(uD&&uD.noAppeal))return alert('🚫 Блокировка без права обжалования!');document.getElementById('cBody').innerHTML=`<b>🆘 Техподдержка</b><input id="supI" placeholder="Ваш вопрос..."><button style="background:#2980B9" onclick="if(v('supI')){sync('🆘 Тикет от '+curU+' (#'+myUid+'): '+v('supI'));closeM();}">📨 Отправить</button>`;document.getElementById('cMod').style.display='flex';document.getElementById('cMod').style.zIndex='100000';}
+
+/* ====== ИИ-ТЕХПОДДЕРЖКА ====== */
+function openSup(){
+  const ipD=st.banInfo['ip_'+myIp],uD=curU&&st.banInfo['u_'+curU.toLowerCase()];
+  if((ipD&&ipD.noAppeal)||(uD&&uD.noAppeal))return alert('🚫 Блокировка без права обжалования!');
+  supHistory=[{role:'ai',text:'👋 Здравствуйте! Я ИИ-помощник техподдержки MyChat. Опишите вашу проблему, и я постараюсь помочь.'}];
+  renderSup();
+  document.getElementById('cMod').style.display='flex';
+  document.getElementById('cMod').style.zIndex='100000';
+}
+function renderSup(){
+  const logHtml=supHistory.map(m=>`<div style="padding:7px 10px;border-radius:12px;margin-bottom:5px;font-size:12px;line-height:1.35;max-width:90%;${m.role==='user'?'background:var(--me);align-self:flex-end;':'background:var(--in);align-self:flex-start;'}">${m.text}</div>`).join('');
+  document.getElementById('cBody').innerHTML=`
+    <b>🆘 Техподдержка MyChat (ИИ)</b>
+    <div id="supLog" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;padding:6px;background:var(--bg);border-radius:14px;min-height:90px;box-shadow:var(--sh-in)">${logHtml}</div>
+    <input id="supI" placeholder="Опишите проблему..." onkeydown="if(event.key==='Enter')askSup()">
+    <div style="display:flex;gap:6px">
+      <button style="flex:1;background:#2980B9" onclick="askSup()">📨 Спросить ИИ</button>
+      <button style="flex:1;background:#566573" onclick="closeM()">Закрыть</button>
+    </div>
+  `;
+  const l=document.getElementById('supLog');if(l)l.scrollTop=l.scrollHeight;
+}
+async function askSup(){
+  const inp=document.getElementById('supI');
+  const q=inp.value.trim();if(!q)return;
+  inp.value='';
+  supHistory.push({role:'user',text:q.replace(/</g,'&lt;')});
+  supHistory.push({role:'ai',text:'<i>🤖 Думаю...</i>'});
+  renderSup();
+  // Дублируем тикет в чат для админов
+  try{pub({id:'sup_'+Date.now(),sys:1,text:'🆘 Тикет (ИИ) от '+curU+' (#'+myUid+'): '+q.replace(/</g,'&lt;')});}catch(_){}
+  try{
+    const res=await fetch('/api/ai',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt:'Ты техническая поддержка облачного мессенджера MyChat. Отвечай кратко, вежливо и по делу. Вопрос пользователя: '+q})
+    });
+    const data=await res.json();
+    const ans=(data.reply||'Не удалось получить ответ от ИИ.').replace(/</g,'&lt;');
+    supHistory[supHistory.length-1].text=ans;
+  }catch(e){
+    supHistory[supHistory.length-1].text='⚠️ Ошибка связи с ИИ-сервером: '+(e&&e.message||'недоступен');
+  }
+  renderSup();
+}
+/* ====== КОНЕЦ ИИ-ТЕХПОДДЕРЖКИ ====== */
+
 function openLegal(tab='terms'){const tabs=`<div style="display:flex;gap:4px"><button style="flex:1;font-size:11px;padding:6px;background:${tab==='terms'?'var(--acc)':'var(--in)'}" onclick="openLegal('terms')">📜 Соглашение</button><button style="flex:1;font-size:11px;padding:6px;background:${tab==='rules'?'var(--acc)':'var(--in)'}" onclick="openLegal('rules')">⚖️ Условия</button><button style="flex:1;font-size:11px;padding:6px;background:${tab==='guard'?'#16A085':'var(--in)'}" onclick="openLegal('guard')">🛡 Защита</button></div>`;const txt=tab==='terms'?'<b>📜 Пользовательское соглашение</b><p style="font-size:12px;line-height:1.45">1. Каждому аккаунту присваивается постоянный ID (#XXXXXX) и неизменяемый логин.<br>2. Запрещены скам, казино, 18+ и попытки взлома.<br>3. Попытка заблокировать [DEV] или бота MyChat карается баном по IP на 31 день без права обжалования.</p>':(tab==='rules'?'<b>⚖️ Условия пользования</b><p style="font-size:12px;line-height:1.45">• Постоянный логин сменить нельзя, но вы можете менять Юзернейм (отображаемое имя) в настройках.<br>• Иерархия: [DEV] → [DEV HELPER] → [ADMIN] → [MODER] → [JR. MODER].</p>':'<b>🛡 Комплексная защита и MyChat Guard</b><p style="font-size:12px;line-height:1.45">• Встроены Anti-Cheat, Anti-DDoS, шифрование секретных сообщений и персональные коды входа с нового устройства.</p>');document.getElementById('cBody').innerHTML=`${tabs}${txt}<button onclick="closeM()">Понятно</button>`;document.getElementById('cMod').style.display='flex';}
 function sendImg(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>send({i:r.result});r.readAsDataURL(f);}
 function sendVid(i){const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>send({vf:r.result,text:'🎬 Видео: '+f.name});r.readAsDataURL(f);}
@@ -432,14 +478,12 @@ function impBak(i){
           try{localStorage.setItem(k,val);}catch(er){}
         }
       });
-      // Снимаем бан/фриз/мьют с восстановленного аккаунта, чтобы не блокировать экран
       try{
         const sObj=JSON.parse(getC('mc_s')||'null');
         const ru=(sObj&&sObj.u)||restoredU;
         if(ru){
           const stObj=JSON.parse(getC('mc_st')||'{}');
-          ensureSt(stObj);
-          stObj.maint=false;
+          ensureSt(stObj);stObj.maint=false;
           const rlow=ru.toLowerCase();
           Object.keys(stObj.banned||{}).forEach(x=>{if(x.toLowerCase()===rlow)delete stObj.banned[x];});
           Object.keys(stObj.frozen||{}).forEach(x=>{if(x.toLowerCase()===rlow)delete stObj.frozen[x];});
