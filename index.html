@@ -71,37 +71,37 @@ body.discord .msg,body.discord .mrow.me .msg{background:transparent;padding:2px 
 .foot{background:var(--top);text-align:center;font-size:10.5px;color:var(--sub);padding:5px;border-top:1px solid rgba(127,145,164,.1);cursor:pointer}
 @media(max-width:700px){.side{position:fixed;left:-330px;top:0;bottom:0;width:310px}.side.open{left:0}.mbtn{display:block}}
 </style></head><body>
-<div id="cBar" class="cbar"><span style="flex:1;color:#DCE4EE">🍪 Мы используем <b>Cookie</b> для сохранения сессии и настроек на 365 дней.</span><button onclick="setC('mc_cok','1');this.parentElement.style.display='none'">Принять</button></div>
-<div id="maintScr" style="position:fixed;inset:0;background:#0E1621;display:none;align-items:center;justify-content:center;z-index:99999;padding:24px;text-align:center"><div style="background:#17212B;border:1px solid #FF4B91;border-radius:20px;padding:26px;max-width:380px"><div style="font-size:38px;margin-bottom:10px">🛠</div><div style="font-size:15px;line-height:1.5;color:#FFF;font-weight:600">Эй, привет! Сейчас идут тех.работы и мы не можем работать. Приносим извинения за неудобства. Команда MyChat.</div><button style="margin-top:16px;width:100%;background:#242F3D;color:#00E5FF;border:1px solid #5288C1;font-size:12px" onclick="document.getElementById('maintScr').style.display='none';document.getElementById('authScreen').style.display='flex'">🔑 Войти в аккаунт [DEV] / MyChat</button></div></div>
+<div id="cBar" class="cbar"><span style="flex:1;color:#DCE4EE">🍪 Cookie — сессия и настройки на 365 дней.</span><button onclick="setC('mc_cok','1');this.parentElement.style.display='none'">OK</button></div>
+<div id="maintScr" style="position:fixed;inset:0;background:#0E1621;display:none;align-items:center;justify-content:center;z-index:99999;padding:24px;text-align:center"><div style="background:#17212B;border:1px solid #FF4B91;border-radius:20px;padding:26px;max-width:380px"><div style="font-size:38px;margin-bottom:10px">🛠</div><div style="font-size:15px;line-height:1.5;color:#FFF;font-weight:600">Тех. работы. Вход только [DEV] и MyChat.</div><button style="margin-top:16px;width:100%;background:#242F3D;color:#00E5FF;border:1px solid #5288C1;font-size:12px" onclick="document.getElementById('maintScr').style.display='none';document.getElementById('authScreen').style.display='flex'">🔑 Войти</button></div></div>
 <div id="banScr" style="position:fixed;inset:0;background:#090B10F7;display:none;align-items:center;justify-content:center;z-index:99998;padding:20px;text-align:center"><div style="background:#17212B;border:2px solid #E74C3C;border-radius:20px;padding:22px;max-width:380px;width:100%"><div style="font-size:40px;margin-bottom:8px">🚫</div><div id="banTit" style="font-size:16px;font-weight:700;color:#FF4B91;margin-bottom:10px">Доступ ограничен</div><div id="banMsg" style="font-size:14px;line-height:1.5;color:#FFF;margin-bottom:16px"></div><div style="display:flex;flex-direction:column;gap:8px"><button id="supBtnBan" style="background:#2980B9" onclick="openSup()">🆘 Техподдержка</button><button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Прекратить сессию</button></div></div></div>
 <div id="authScreen" class="auth"><div class="abox">
   <img id="brandLogo" style="width:60px;height:60px;margin:0 auto 6px;display:block;border-radius:16px">
-  <h1 style="color:#5288C1;margin-bottom:4px">MyChat</h1><p style="color:#7F91A4;font-size:12px;margin-bottom:10px">Безопасный облачный мессенджер</p>
-  <input id="lNick" placeholder="Постоянный ник при регистрации (нельзя сменить)" style="margin-bottom:7px" oninput="const p=document.getElementById('lPhone');if(p)p.style.display=['animefre4k','mychat'].includes(this.value.trim().toLowerCase())?'none':'block'">
-  <input id="lPhone" type="tel" placeholder="Номер телефона (при новой регистрации)" style="margin-bottom:7px">
-  <input id="lMail" type="email" placeholder="Почта (необязательно)" style="margin-bottom:7px">
-  <input id="lPass" type="password" placeholder="Пароль" style="margin-bottom:9px">
-  <button style="width:100%;margin-bottom:7px" onclick="doAuth()">Войти / Регистрация</button>
-  <button style="width:100%;background:#FFF;color:#111" onclick="googleAuth()"><b style="color:#4285F4">G</b> Войти через Google</button>
+  <h1 style="color:#5288C1;margin-bottom:4px" data-i18n="app_title">MyChat</h1><p style="color:#7F91A4;font-size:12px;margin-bottom:10px" data-i18n="app_sub">Безопасный облачный мессенджер</p>
+  <input id="lNick" data-i18n-ph="ph_nick" placeholder="Постоянный ник при регистрации (нельзя сменить)" style="margin-bottom:7px" oninput="const p=document.getElementById('lPhone');if(p)p.style.display=['animefre4k','mychat'].includes(this.value.trim().toLowerCase())?'none':'block'">
+  <input id="lPhone" type="tel" data-i18n-ph="ph_phone" placeholder="Номер телефона (при новой регистрации)" style="margin-bottom:7px">
+  <input id="lMail" type="email" data-i18n-ph="ph_mail" placeholder="Почта (необязательно)" style="margin-bottom:7px">
+  <input id="lPass" type="password" data-i18n-ph="ph_pass" placeholder="Пароль" style="margin-bottom:9px">
+  <button style="width:100%;margin-bottom:7px" onclick="doAuth()" data-i18n="btn_login">Войти / Регистрация</button>
+  <button style="width:100%;background:#FFF;color:#111" onclick="googleAuth()"><b style="color:#4285F4">G</b> <span data-i18n="btn_google">Войти через Google</span></button>
   <input type="file" id="restIn" accept=".json" style="display:none" onchange="impBak(this)">
-  <button style="width:100%;margin-top:7px;background:#242F3D;color:#00E5FF;border:1px solid #5288C1" onclick="document.getElementById('restIn').click()">📂 Восстановить из файла</button>
-  <div style="display:flex;align-items:flex-start;gap:7px;margin-top:9px;text-align:left;font-size:11px;color:#949BA4"><input type="checkbox" id="agChk" checked style="width:15px;height:15px;margin-top:2px"><label for="agChk">Я принимаю <span style="color:#5288C1;text-decoration:underline;cursor:pointer" onclick="event.preventDefault();openLegal('terms')">Соглашение</span>, <span style="color:#5288C1;text-decoration:underline;cursor:pointer" onclick="event.preventDefault();openLegal('rules')">Условия</span> и <span style="color:#16A085;text-decoration:underline;cursor:pointer" onclick="event.preventDefault();openLegal('guard')">MyChat Guard</span></label></div>
+  <button style="width:100%;margin-top:7px;background:#242F3D;color:#00E5FF;border:1px solid #5288C1" onclick="document.getElementById('restIn').click()" data-i18n="btn_restore">📂 Восстановить из файла</button>
+  <div style="display:flex;align-items:flex-start;gap:7px;margin-top:9px;text-align:left;font-size:11px;color:#949BA4"><input type="checkbox" id="agChk" checked style="width:15px;height:15px;margin-top:2px"><label for="agChk" data-i18n="legal_line">Я принимаю условия и политику MyChat Guard</label></div>
   <div id="aErr" style="color:#FF4B91;font-size:12px;margin-top:7px"></div>
 </div></div>
 <div id="side" class="side">
-  <div class="shdr"><div id="myAva"></div><div style="flex:1;min-width:0"><div id="myTop" style="font-weight:700;font-size:14px;cursor:pointer" onclick="openAccSw()"></div><div id="myCode" style="font-size:11px;color:var(--acc);cursor:pointer" onclick="copyCode()"></div></div><button onclick="openProf(curU)" style="background:var(--in);color:var(--txt);padding:6px 8px" title="Мой профиль">👤</button><button onclick="openRequests()" style="background:var(--in);color:var(--txt);padding:6px 8px;position:relative" title="Заявки">📥<span id="reqBadge" style="position:absolute;top:-4px;right:-4px;background:#E74C3C;color:#fff;border-radius:8px;font-size:9px;padding:0 4px;display:none"></span></button><button onclick="openSet()" style="background:var(--in);color:var(--txt);padding:6px 8px">⚙</button></div>
-  <div class="tabs"><button id="tAll" class="tab act" onclick="setF('all')">Все</button><button id="tDm" class="tab" onclick="setF('dm')">Личные</button><button id="tGrp" class="tab" onclick="setF('grp')">Группы</button><button id="tFr" class="tab" onclick="setF('fr')">Друзья</button></div>
-  <div style="padding:8px;display:flex;gap:5px"><button style="flex:1;font-size:11.5px" onclick="openNewChat()">+ Чат / Группа</button><button style="flex:1;font-size:11.5px;background:#27AE60" onclick="openAddFr()">➕ Друг / Контакты</button></div>
+  <div class="shdr"><div id="myAva"></div><div style="flex:1;min-width:0"><div id="myTop" style="font-weight:700;font-size:14px;cursor:pointer" onclick="openAccSw()"></div><div id="myCode" style="font-size:11px;color:var(--acc);cursor:pointer" onclick="copyCode()"></div></div><button onclick="openProf(curU)" style="background:var(--in);color:var(--txt);padding:6px 8px" title="Профиль">👤</button><button onclick="openRequests()" style="background:var(--in);color:var(--txt);padding:6px 8px;position:relative" title="Заявки">📥<span id="reqBadge" style="position:absolute;top:-4px;right:-4px;background:#E74C3C;color:#fff;border-radius:8px;font-size:9px;padding:0 4px;display:none"></span></button><button onclick="openSet()" style="background:var(--in);color:var(--txt);padding:6px 8px">⚙</button></div>
+  <div class="tabs"><button id="tAll" class="tab act" onclick="setF('all')" data-i18n="tab_all">Все</button><button id="tDm" class="tab" onclick="setF('dm')" data-i18n="tab_dm">Личные</button><button id="tGrp" class="tab" onclick="setF('grp')" data-i18n="tab_grp">Группы</button><button id="tFr" class="tab" onclick="setF('fr')" data-i18n="tab_fr">Друзья</button></div>
+  <div style="padding:8px;display:flex;gap:5px"><button style="flex:1;font-size:11.5px" onclick="openNewChat()" data-i18n="btn_new_chat">+ Чат / Группа</button><button style="flex:1;font-size:11.5px;background:#27AE60" onclick="openAddFr()" data-i18n="btn_add_fr">➕ Друг / Контакты</button></div>
   <div id="rList" class="rooms"></div>
   <div id="staffSide" style="padding:9px;border-top:1px solid var(--brd);display:none;flex-direction:column;gap:5px"></div>
   <div id="devSide" style="padding:9px;border-top:1px solid var(--brd);display:none;flex-direction:column;gap:5px;max-height:46vh;overflow-y:auto">
     <div style="font-size:10px;color:#FFD700;font-weight:700">⚡ ПАНЕЛЬ DEV</div>
-    <button onclick="openFastBan()" style="font-size:11px;background:#E74C3C">🔨 Баны / Фриз (Все юзеры)</button>
+    <button onclick="openFastBan()" style="font-size:11px;background:#E74C3C">🔨 Баны / Фриз</button>
     <button onclick="openStarsDev()" style="font-size:11px;background:#F39C12;color:#000">⭐ Выдать / Накрутить звёзды</button>
     <button onclick="cycleVoice()" id="vModeB" style="font-size:11px;background:#9B59B6">🎙 Голос: Обычный</button>
-    <button onclick="openDev()" style="font-size:11px;background:#FF4B91">🎭 Роли / Галочки (Все юзеры)</button>
-    <button onclick="fakeDevBan()" style="font-size:11px;background:#8E44AD">🧪 Фейковый бан (Тест)</button>
-    <button onclick="purgeBad()" style="font-size:11px;background:#16A085">🛡 Зачистить скам / 18+</button>
+    <button onclick="openDev()" style="font-size:11px;background:#FF4B91">🎭 Роли / Галочки</button>
+    <button onclick="fakeDevBan()" style="font-size:11px;background:#8E44AD">🧪 Фейковый бан</button>
+    <button onclick="purgeBad()" style="font-size:11px;background:#16A085">🛡 Зачистить чат</button>
     <button onclick="togMaint()" id="mnB" style="font-size:11px;background:#C0392B">🛠 Закрыть мессенджер: ВЫКЛ</button>
     <button onclick="st.owner=curU;sync('👑 '+getDisp(curU)+' стал владельцем!')" style="font-size:11px;background:#6C3483">👑 Стать владельцем</button>
     <button onclick="st.antispam=!st.antispam;sync('🛡 Антиспам: '+(st.antispam?'ВКЛ':'ВЫКЛ'))" id="asB" style="font-size:11px;background:#1F618D">🛡 Антиспам: ВЫКЛ</button>
@@ -120,30 +120,77 @@ body.discord .msg,body.discord .mrow.me .msg{background:transparent;padding:2px 
     <button onclick="document.getElementById('imgIn').click()" style="background:var(--in);color:var(--txt)" title="Фото">📎</button>
     <button onclick="document.getElementById('vidIn').click()" style="background:var(--in);color:var(--txt)" title="Видео">🎬</button>
     <button onclick="openStks()" style="background:var(--in);color:var(--txt)" title="Стикеры">🎭</button>
-    <input id="txt" placeholder="Сообщение или /ai вопрос..." style="flex:1;min-width:60px" onkeydown="if(event.key==='Enter')send()">
-    <button id="secB" onclick="askSecret()" style="display:none;background:#6C3483;color:#FFD700" title="Секретное сообщение">🔒</button>
+    <input id="txt" data-i18n-ph="ph_msg" placeholder="Сообщение или /ai вопрос..." style="flex:1;min-width:60px" onkeydown="if(event.key==='Enter')send()">
+    <button id="secB" onclick="askSecret()" style="display:none;background:#6C3483;color:#FFD700" title="Секретное">🔒</button>
     <button id="vocB" onclick="togVoice()" style="background:var(--in);color:var(--txt)" title="Голосовое">🎤</button>
-    <button id="recB" onclick="togCirc()" style="background:var(--in);color:var(--txt)" title="Видео-кружок">🎥</button>
+    <button id="recB" onclick="togCirc()" style="background:var(--in);color:var(--txt)" title="Кружок">🎥</button>
     <button onclick="send()">➤</button>
   </div>
-  <div class="foot" onclick="openLegal('terms')">Правила, Условия и защита MyChat Guard • Официальный мессенджер</div>
+  <div class="foot" onclick="openLegal('terms')" data-i18n="foot">MyChat Guard • Официальный мессенджер</div>
 </div>
 <div id="cMod" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="cBody"></div></div>
 <div id="sMod" class="modal" onclick="this.style.display='none'"><div class="mbox" onclick="event.stopPropagation()" id="sBody"></div></div>
 <script>
-const BOT_U='MyChat',BOT_P='MyChat228',SYS_ID='sys_notifs',SEC_PFX='sec_vault_',IMMUNE=['animefre4k','mychat'];
-const SECRET_KEY='MC_DEV_VAULT_2026_ULTRA';
+/* ================== HASH + CORE + ANTI-TAMPER ================== */
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}return(h>>>0).toString(16);}
+let CORE={BOT_U:'MyChat',BOT_P:'MyChat228',SYS_ID:'sys_notifs',SEC_PFX:'sec_vault_',IMMUNE:['animefre4k','mychat'],SECRET_KEY:'MC_DEV_VAULT_2026_ULTRA',RAILWAY_HOST:'mychat-production-1d54284b.up.railway.app'};
+(function antiTamper(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('mc_core')||'null');
+    const cur=JSON.parse(JSON.stringify(CORE));
+    if(saved){
+      let tampered=false;
+      Object.keys(saved).forEach(k=>{
+        if(JSON.stringify(saved[k])!==JSON.stringify(cur[k])){tampered=true;CORE[k]=saved[k];}
+      });
+      if(tampered)showTamper();
+    }else{
+      localStorage.setItem('mc_core',JSON.stringify(cur));
+    }
+  }catch(e){}
+})();
+function showTamper(){
+  try{
+    let d=document.getElementById('tamperMsg');
+    if(d)d.remove();
+    d=document.createElement('div');d.id='tamperMsg';
+    d.style.cssText='position:fixed;inset:0;z-index:2147483646;background:rgba(8,10,16,.92);color:#fff;display:flex;align-items:center;justify-content:center;font:700 22px/1.4 -apple-system,sans-serif;text-align:center;padding:24px';
+    d.innerHTML='<div><div style="font-size:34px;margin-bottom:10px">🛡</div><div style="color:#FFD740">Легко поменять, Да?</div><div style="font-size:13px;font-weight:400;color:#aaa;margin-top:8px">Обнаружено изменение кода ядра.<br>Все настройки и доступы автоматически восстановлены.</div><br><button style="font-size:14px;padding:10px 18px" onclick="this.closest(\'#tamperMsg\').remove()">Понятно</button></div>';
+    document.documentElement.appendChild(d);
+    console.warn('[MyChat] Tamper detected — core restored');
+  }catch(e){}
+}
+const BOT_U=CORE.BOT_U,BOT_P=CORE.BOT_P,SYS_ID=CORE.SYS_ID,SEC_PFX=CORE.SEC_PFX,IMMUNE=CORE.IMMUNE,SECRET_KEY=CORE.SECRET_KEY;
+
+/* ================== I18N ================== */
+const I18N={
+  ru:{app_title:'MyChat',app_sub:'Безопасный облачный мессенджер',ph_nick:'Постоянный ник при регистрации (нельзя сменить)',ph_phone:'Номер телефона (при новой регистрации)',ph_mail:'Почта (необязательно)',ph_pass:'Пароль',btn_login:'Войти / Регистрация',btn_google:'Войти через Google',btn_restore:'📂 Восстановить из файла',legal_line:'Я принимаю условия и политику MyChat Guard',tab_all:'Все',tab_dm:'Личные',tab_grp:'Группы',tab_fr:'Друзья',btn_new_chat:'+ Чат / Группа',btn_add_fr:'➕ Друг / Контакты',ph_msg:'Сообщение или /ai вопрос...',foot:'MyChat Guard • Официальный мессенджер',set_title:'⚙ Настройки',lang_title:'ЯЗЫК / LANGUAGE',lang_ru:'🇷🇺 Русский',lang_en:'🇬🇧 English',ai_url:'🔗 Свой AI-сервер (URL)',ai_test:'🧪 Проверить ИИ-сервер',ai_ok:'✅ ИИ отвечает:',ai_fail:'❌ ИИ недоступен:'},
+  en:{app_title:'MyChat',app_sub:'Secure cloud messenger',ph_nick:'Permanent username (cannot change)',ph_phone:'Phone number (on registration)',ph_mail:'Email (optional)',ph_pass:'Password',btn_login:'Sign in / Sign up',btn_google:'Sign in with Google',btn_restore:'📂 Restore from file',legal_line:'I accept the Terms and MyChat Guard policy',tab_all:'All',tab_dm:'Direct',tab_grp:'Groups',tab_fr:'Friends',btn_new_chat:'+ Chat / Group',btn_add_fr:'➕ Friend / Contacts',ph_msg:'Message or /ai question...',foot:'MyChat Guard • Official messenger',set_title:'⚙ Settings',lang_title:'LANGUAGE / ЯЗЫК',lang_ru:'🇷🇺 Русский',lang_en:'🇬🇧 English',ai_url:'🔗 Custom AI server (URL)',ai_test:'🧪 Test AI server',ai_ok:'✅ AI replies:',ai_fail:'❌ AI unavailable:'}
+};
+let lang=(localStorage.getItem('mc_lang')||'ru');
+function t(k){return (I18N[lang]&&I18N[lang][k])||I18N.ru[k]||k;}
+function applyLang(){
+  document.title=t('app_title')+' • MyChat';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.getAttribute('data-i18n'));if(v)el.textContent=v;});
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{const v=t(el.getAttribute('data-i18n-ph'));if(v)el.placeholder=v;});
+}
+function setLang(l){lang=l;setC('mc_lang',l);applyLang();if(document.getElementById('sMod').style.display==='flex')openSet();}
+
+/* ================== STATE ================== */
 const BAD_W=['порн','porn','xxx','секс','sex','хентай','hentai','nsfw','nude','слив','интим','бесплатные гемы','free gems','взлом аккаунта','раздача робуксов','казино','casino','ставки на спорт','1xbet','крипто раздача','airdrop claim','скам','scam'];
-const RAILWAY_HOST='mychat-production-1d54284b.up.railway.app';
-const AI_URL=(location.hostname===RAILWAY_HOST)?'/api/ai':('https://'+RAILWAY_HOST+'/api/ai');
 let curU='',curPhone='',curMail='',curAva='',myIp='0.0.0.0',myCode='',myUid='',isDev=false,isBot=false,cli=null,seen=new Set(),curId=SYS_ID,curTit='🔔 Системные уведомления',flt='all',lastS=0,bIdx=0,strikes={},avaCache={},supHistory=[];
 const BR=['wss://broker.emqx.io:8084/mqtt'];
-const DEFAULT_ST={"allUsers":{},"usernames":{},"roles":{},"muted":{},"banned":{},"frozen":{},"bIps":{},"banInfo":{},"uIps":{},"uCodes":{},"uPhones":{},"friends":{},"stars":{},"newClaimed":{},"ver":{},"pass":{},"frReq":{},"dmReq":{},"dmAccepted":{},"owner":"","antispam":false,"locked":false,"maint":false,"pin":null};
+function makeDefaultSt(){return{"allUsers":{},"usernames":{},"roles":{},"muted":{},"banned":{},"frozen":{},"bIps":{},"banInfo":{},"uIps":{},"uCodes":{},"uPhones":{},"friends":{},"stars":{},"newClaimed":{},"ver":{},"pass":{},"frReq":{},"dmReq":{},"dmAccepted":{},"owner":"","antispam":false,"locked":false,"maint":false,"pin":null};}
+const DEFAULT_ST=makeDefaultSt();
 const OBJ_KEYS=['allUsers','usernames','roles','muted','banned','frozen','bIps','banInfo','uIps','uCodes','uPhones','friends','stars','newClaimed','ver','pass','frReq','dmReq','dmAccepted'];
-function ensureSt(target){const s=target||st;if(!s||typeof s!=='object')return Object.assign({},DEFAULT_ST);OBJ_KEYS.forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};});if(typeof s.antispam!=='boolean')s.antispam=false;if(typeof s.locked!=='boolean')s.locked=false;if(typeof s.maint!=='boolean')s.maint=false;if(typeof s.owner!=='string')s.owner='';return s;}
+function ensureSt(target){const s=target||st;if(!s||typeof s!=='object')return makeDefaultSt();OBJ_KEYS.forEach(k=>{if(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))s[k]={};});if(typeof s.antispam!=='boolean')s.antispam=false;if(typeof s.locked!=='boolean')s.locked=false;if(typeof s.maint!=='boolean')s.maint=false;if(typeof s.owner!=='string')s.owner='';return s;}
 let _savedSt={};try{_savedSt=JSON.parse(localStorage.getItem('mc_st')||'{}');}catch(e){}
-let st=ensureSt(Object.assign({},DEFAULT_ST,_savedSt));
+let st=ensureSt(Object.assign({},makeDefaultSt(),_savedSt));
 let rms=[];
+function canonUser(u){if(!u)return'';const low=String(u).toLowerCase();const pool=[curU,...Object.keys(st.usernames||{}),...Object.keys(st.allUsers||{}),...Object.keys(st.stars||{}),...Object.keys(st.uCodes||{})];const f=pool.find(x=>x&&x.toLowerCase()===low);return f||u;}
+function getStars(u){if(!u)return 0;ensureSt();const low=String(u).toLowerCase();const k=Object.keys(st.stars).find(x=>x.toLowerCase()===low);return k?(Number(st.stars[k])||0):0;}
+function addStars(u,c){if(!u||!Number(c))return 0;ensureSt();const low=String(u).toLowerCase();let k=Object.keys(st.stars).find(x=>x.toLowerCase()===low);if(!k)k=canonUser(u);st.stars[k]=(Number(st.stars[k])||0)+Number(c);saveSt();return st.stars[k];}
+
 function setC(n,v,d=365){try{localStorage.setItem(n,v);}catch(e){}try{document.cookie=`${n}=${encodeURIComponent(v)};expires=${new Date(Date.now()+d*864e5).toUTCString()};path=/`;}catch(e){}}
 function getC(n){try{const ls=localStorage.getItem(n);if(ls!==null)return ls;}catch(e){}try{const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m.slice(1).join('')):null;}catch(e){return null;}}
 function delC(n){try{document.cookie=`${n}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;}catch(e){}try{localStorage.removeItem(n);}catch(e){}}
@@ -151,13 +198,49 @@ if(!getC('mc_cok'))document.getElementById('cBar').style.display='flex';
 fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>{if(d&&d.ip){myIp=d.ip;chkBan();}}).catch(()=>{});
 const saveSt=()=>{ensureSt();try{localStorage.setItem('mc_st',JSON.stringify(st));}catch(e){}};
 const isProt=u=>u&&IMMUNE.includes(u.toLowerCase());
-const hsh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h+=(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24);}return(h>>>0).toString(16);};
 const getAccs=()=>{try{const a=JSON.parse(getC('mc_accs')||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}};
 const getDisp=u=>{if(!u)return'';const k=Object.keys(st.usernames||{}).find(x=>x.toLowerCase()===u.toLowerCase());return(k&&st.usernames[k])||u;};
 const getUid=u=>{if(!u)return'000000';const k=Object.keys(st.allUsers||{}).find(x=>x.toLowerCase()===u.toLowerCase());if(k&&st.allUsers[k].uid)return st.allUsers[k].uid;return String((parseInt(hsh(u.toLowerCase()).slice(0,6),16)%899999)+100000);};
 const getAllPlatformUsers=()=>Array.from(new Set(['animefre4k','MyChat',...Object.keys(st.allUsers||{}),...Object.keys(st.uCodes||{}),...Object.keys(st.uIps||{}),...getAccs().map(a=>a.u)])).filter(Boolean);
 function role(u,d=false){if(!u)return'USER';const low=u.toLowerCase();if(d||low==='animefre4k')return'DEV';if(!st.roles)return'USER';const k=Object.keys(st.roles).find(x=>x.toLowerCase()===low);return k?st.roles[k]:'USER';}
 let failAttempts=0,lockUntil=0;
+
+/* ================== AI ================== */
+function getAIUrl(){
+  const custom=(localStorage.getItem('mc_ai_url')||'').trim();
+  if(location.hostname===CORE.RAILWAY_HOST)return '/api/ai';
+  if(custom)return custom;
+  return 'https://'+CORE.RAILWAY_HOST+'/api/ai';
+}
+function offlineAI(prompt,err){
+  const p=(prompt||'').toLowerCase();let base;
+  if(/привет|hello|hi|здравств|хай/.test(p))base='Привет! Я оффлайн-помощник MyChat. Сервер ИИ сейчас недоступен.';
+  else if(/помощ|help|поддерж|support/.test(p))base='Сервер ИИ недоступен. Проверьте Railway → Deployments → Logs (часто это нехватка RAM).';
+  else base='Сервер ИИ недоступен — отвечаю оффлайн. Попробуйте позже или проверьте Railway.';
+  return '🤖 '+base+(err?' ('+err+')':'');
+}
+async function askAIServer(prompt,sys){
+  const url=getAIUrl();
+  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),12000);
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:sys?(sys+'\n\n'+prompt):prompt}),signal:ctl.signal});
+    clearTimeout(tm);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    const r=(d.reply||'').trim();
+    if(!r)throw new Error('пустой ответ');
+    return r;
+  }catch(e){
+    clearTimeout(tm);
+    return offlineAI(prompt,e.message||'');
+  }
+}
+async function testAI(){
+  const r=await askAIServer('ping','Ответь одним словом: OK');
+  alert(t('ai_ok')+' '+r);
+}
+
+/* ================== AUTH ================== */
 async function fetchGlobalState(timeout=2500){return new Promise(resolve=>{if(typeof mqtt==='undefined'){resolve(null);return;}let done=false;const c=mqtt.connect(BR[0],{clientId:'auth_'+Math.random().toString(36).slice(2,8),connectTimeout:timeout});const timer=setTimeout(()=>{if(!done){done=true;try{c.end(true);}catch(e){}resolve(null);}},timeout);c.on('connect',()=>{c.subscribe('mychat/v5/global_st');});c.on('message',(tp,pl)=>{if(tp==='mychat/v5/global_st'){try{const data=JSON.parse(decodeURIComponent(escape(atob(pl.toString()))));if(data&&data.cmd==='ST'&&data.d){done=true;clearTimeout(timer);try{c.end(true);}catch(e){}resolve(data.d);}}catch(e){}}});c.on('error',()=>{if(!done){done=true;clearTimeout(timer);try{c.end(true);}catch(e){}resolve(null);}});});}
 async function doAuth(){
   if(Date.now()<lockUntil){document.getElementById('aErr').textContent='🔒 Вход временно заблокирован';return;}
@@ -168,7 +251,7 @@ async function doAuth(){
   if(low===BOT_U.toLowerCase()){if(p!==BOT_P){failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;e.textContent='Неверный пароль системного бота';return;}isBot=true;isDev=false;curU=BOT_U;curPhone='';curMail=m;saveS();init();return;}
   if(low==='animefre4k'){const ok=window.MyChatDev?window.MyChatDev.checkPass(u,p):(p==='askmeordead1234');if(!ok){failAttempts++;if(failAttempts>=3)lockUntil=Date.now()+600000;e.textContent='Неверный пароль разработчика';return;}const doEnter=()=>{isDev=true;isBot=false;curU='animefre4k';curPhone='';curMail=m;saveS();init();};if(window.MyChatDev&&window.MyChatDev.startChallenge)window.MyChatDev.startChallenge(doEnter);else doEnter();return;}
   e.textContent='🔎 Проверяем аккаунт...';let cloudState=null;try{cloudState=await fetchGlobalState(2500);}catch(_){}
-  if(cloudState){Object.assign(st,DEFAULT_ST,cloudState);ensureSt(st);}
+  if(cloudState){Object.assign(st,makeDefaultSt(),cloudState);ensureSt(st);}
   e.textContent='';
   const db=JSON.parse(localStorage.getItem('mc_u')||'{}');
   const cloudPass=(st.pass&&st.pass[low])||null;
@@ -187,10 +270,12 @@ async function doAuth(){
   if(getC('mc_th')==='hacker')setTh('dark');
   saveS();init();
 }
-function googleAuth(){if(st.maint)return alert('🛠 Идут тех. работы!');if(!document.getElementById('agChk').checked){document.getElementById('aErr').textContent='Примите Соглашение!';return;}const g=prompt('Введите Google Email:');if(!g||!g.includes('@'))return;const n=g.split('@').shift();if(isProt(n))return alert('Используйте обычный вход!');curU=n;curMail=g.trim();curPhone='';isDev=false;isBot=false;if(getC('mc_th')==='hacker')setTh('dark');saveS();init();}
+function googleAuth(){if(st.maint)return alert('🛠 Идут тех. работы!');if(!document.getElementById('agChk').checked){document.getElementById('aErr').textContent='Примите Соглашение!';return;}const g=prompt('Google Email:');if(!g||!g.includes('@'))return;const n=g.split('@').shift();if(isProt(n))return alert('Используйте обычный вход!');curU=n;curMail=g.trim();curPhone='';isDev=false;isBot=false;if(getC('mc_th')==='hacker')setTh('dark');saveS();init();}
 function getAva(u){if(!u)return'';const low=u.toLowerCase();return avaCache[low]||localStorage.getItem('mc_ava_'+low)||'';}
 function setAvaCloud(u,dataUrl){if(!u||!dataUrl)return;const low=u.toLowerCase();avaCache[low]=dataUrl;localStorage.setItem('mc_ava_'+low,dataUrl);if(cli&&cli.connected)cli.publish('mychat/v5/ava/'+low,dataUrl,{retain:true});}
 function saveS(){if(curU&&curAva)setAvaCloud(curU,curAva);const sig=hsh(curU+':'+(isDev?'DEV':'U')+':MC_SEC_2026');setC('mc_s',JSON.stringify({u:curU,ph:curPhone,m:curMail,d:isDev,b:isBot,sig}),365);if(!curU)return;const lst=getAccs().filter(x=>x.u.toLowerCase()!==curU.toLowerCase());lst.unshift({u:curU,ph:curPhone||'',m:curMail||'',d:!!isDev,b:!!isBot,sig});setC('mc_accs',JSON.stringify(lst.slice(0,6)),365);}
+
+/* ================== ROOMS ================== */
 function loadUserRooms(){
   const k='mc_rms_'+(curU?curU.toLowerCase():'guest');let l=null;try{l=JSON.parse(localStorage.getItem(k)||'null');}catch(e){l=null;}
   if(!Array.isArray(l)){l=[{id:SYS_ID,t:'🔔 Системные уведомления',tp:'dm'}];localStorage.setItem(k,JSON.stringify(l));}
@@ -212,7 +297,7 @@ function init(){
   document.getElementById('myTop').innerHTML=isDev?`<span class="bdg b-dev">[DEV]</span> ${disp} <span class="b-gold">✔</span>`:(isBot?`${disp}${botMark}`:`${prefHtml(r)}${disp}`);
   document.getElementById('myCode').textContent=`ID: #${myUid} • ${myCode} 📋`;
   document.getElementById('myAva').innerHTML=curAva?`<img src="${curAva}" class="ava">`:`<div class="ava">${disp.charAt(0).toUpperCase()}</div>`;
-  setTh(getC('mc_th')||'dark');applyStyle();loadUserRooms();applyDmAccepted();updateReqBadge();upStaff();applyUI();swRoom(curId,curTit);
+  setTh(getC('mc_th')||'dark');applyStyle();applyLang();loadUserRooms();applyDmAccepted();updateReqBadge();upStaff();applyUI();swRoom(curId,curTit);
 }
 function applyStyle(){const fs=getC('mc_fs')||'14px',ff=getC('mc_ff')||'-apple-system,BlinkMacSystemFont,sans-serif';document.documentElement.style.setProperty('--fs',fs);document.body.style.fontFamily=ff;document.querySelectorAll('.msg').forEach(el=>el.style.fontSize=fs);const wp=localStorage.getItem('mc_wp')||'';document.getElementById('main').style.backgroundImage=wp?`url(${wp})`:'none';}
 function copyCode(){navigator.clipboard?.writeText(`${myCode}:${curU}`);alert(`Код скопирован: ${myCode}:${curU} (ID: #${myUid})`);}
@@ -260,76 +345,38 @@ function acceptFrReq(from){
   sync('🤝 '+getDisp(curU)+' и '+getDisp(from)+' теперь друзья!');
   closeM();
 }
-function declineFrReq(from){
-  st.frReq[curU]=(st.frReq[curU]||[]).filter(r=>r.from!==from);
-  sync('❌ Заявка в друзья от @'+from+' отклонена');
-  closeM();
-}
+function declineFrReq(from){st.frReq[curU]=(st.frReq[curU]||[]).filter(r=>r.from!==from);sync('❌ Заявка в друзья от @'+from+' отклонена');closeM();}
 function sendDmReq(to){
   if(!to||to===curU)return;
   const id=dmRoomId(curU,to);
   if(rms.some(x=>x.id===id)){swRoom(id,getDisp(to));closeM();return;}
   if((st.friends[curU]||[]).includes(to)){
-    rms.unshift({id,t:getDisp(to),tp:'dm'});
-    localStorage.setItem('mc_rms_'+curU.toLowerCase(),JSON.stringify(rms));
-    if(!st.dmAccepted)st.dmAccepted={};
-    st.dmAccepted[id]={from:curU,to,ts:Date.now()};
+    rms.unshift({id,t:getDisp(to),tp:'dm'});localStorage.setItem('mc_rms_'+curU.toLowerCase(),JSON.stringify(rms));
+    if(!st.dmAccepted)st.dmAccepted={};st.dmAccepted[id]={from:curU,to,ts:Date.now()};
     if(cli&&cli.connected)cli.publish('mychat/v5/invite',btoa(unescape(encodeURIComponent(JSON.stringify({from:curU,to:to.toLowerCase(),id})))));
-    sync('');
-    closeM();setF('dm');swRoom(id,getDisp(to));return;
+    sync('');closeM();setF('dm');swRoom(id,getDisp(to));return;
   }
   if(hasSentDmReq(to))return alert('Заявка на ЛС уже отправлена');
   if(!st.dmReq[to])st.dmReq[to]=[];
   st.dmReq[to].push({from:curU,roomId:id,ts:Date.now()});
-  sync('💬 '+getDisp(curU)+' отправил заявку на ЛС @'+to);
-  closeM();
+  sync('💬 '+getDisp(curU)+' отправил заявку на ЛС @'+to);closeM();
 }
 function acceptDmReq(from,roomId){
-  ensureSt();
-  st.dmReq[curU]=(st.dmReq[curU]||[]).filter(r=>r.from!==from||r.roomId!==roomId);
-  if(!st.dmAccepted)st.dmAccepted={};
-  st.dmAccepted[roomId]={from,to:curU,ts:Date.now()};
-  if(!rms.some(x=>x.id===roomId)){
-    rms.unshift({id:roomId,t:getDisp(from),tp:'dm'});
-    localStorage.setItem('mc_rms_'+curU.toLowerCase(),JSON.stringify(rms));
-  }
+  ensureSt();st.dmReq[curU]=(st.dmReq[curU]||[]).filter(r=>r.from!==from||r.roomId!==roomId);
+  if(!st.dmAccepted)st.dmAccepted={};st.dmAccepted[roomId]={from,to:curU,ts:Date.now()};
+  if(!rms.some(x=>x.id===roomId)){rms.unshift({id:roomId,t:getDisp(from),tp:'dm'});localStorage.setItem('mc_rms_'+curU.toLowerCase(),JSON.stringify(rms));}
   if(cli&&cli.connected)cli.publish('mychat/v5/invite',btoa(unescape(encodeURIComponent(JSON.stringify({from:curU,to:from.toLowerCase(),id:roomId})))));
-  sync('✅ '+getDisp(curU)+' принял заявку на ЛС от @'+from);
-  closeM();setF('dm');swRoom(roomId,getDisp(from));
+  sync('✅ '+getDisp(curU)+' принял заявку на ЛС от @'+from);closeM();setF('dm');swRoom(roomId,getDisp(from));
 }
-function declineDmReq(from,roomId){
-  st.dmReq[curU]=(st.dmReq[curU]||[]).filter(r=>r.from!==from||r.roomId!==roomId);
-  sync('❌ Заявка на ЛС от @'+from+' отклонена');
-  closeM();
-}
+function declineDmReq(from,roomId){st.dmReq[curU]=(st.dmReq[curU]||[]).filter(r=>r.from!==from||r.roomId!==roomId);sync('❌ Заявка на ЛС от @'+from+' отклонена');closeM();}
 function applyDmAccepted(){
-  ensureSt();
-  if(!st.dmAccepted)return;
-  const low=(curU||'').toLowerCase();if(!low)return;
-  let changed=false;
-  Object.keys(st.dmAccepted).forEach(roomId=>{
-    const a=st.dmAccepted[roomId];if(!a)return;
-    const fl=(a.from||'').toLowerCase(),tl=(a.to||'').toLowerCase();
-    if(low===fl||low===tl){
-      if(!rms.some(x=>x.id===roomId)){
-        const other=low===fl?a.to:a.from;
-        rms.unshift({id:roomId,t:getDisp(other),tp:'dm'});
-        changed=true;
-      }
-    }
-  });
+  ensureSt();if(!st.dmAccepted)return;const low=(curU||'').toLowerCase();if(!low)return;let changed=false;
+  Object.keys(st.dmAccepted).forEach(roomId=>{const a=st.dmAccepted[roomId];if(!a)return;const fl=(a.from||'').toLowerCase(),tl=(a.to||'').toLowerCase();if(low===fl||low===tl){if(!rms.some(x=>x.id===roomId)){const other=low===fl?a.to:a.from;rms.unshift({id:roomId,t:getDisp(other),tp:'dm'});changed=true;}}});
   if(changed){try{localStorage.setItem('mc_rms_'+curU.toLowerCase(),JSON.stringify(rms));}catch(e){}}
 }
-function updateReqBadge(){
-  const el=document.getElementById('reqBadge');if(!el)return;
-  const c=((st.frReq&&st.frReq[curU])||[]).length+((st.dmReq&&st.dmReq[curU])||[]).length;
-  if(c>0){el.textContent=c;el.style.display='inline-block';}else el.style.display='none';
-}
+function updateReqBadge(){const el=document.getElementById('reqBadge');if(!el)return;const c=((st.frReq&&st.frReq[curU])||[]).length+((st.dmReq&&st.dmReq[curU])||[]).length;if(c>0){el.textContent=c;el.style.display='inline-block';}else el.style.display='none';}
 function openRequests(){
-  ensureSt();
-  const fr=st.frReq[curU]||[];
-  const dm=st.dmReq[curU]||[];
-  let html='';
+  ensureSt();const fr=st.frReq[curU]||[];const dm=st.dmReq[curU]||[];let html='';
   if(!fr.length&&!dm.length)html='<div style="font-size:12px;color:var(--sub);text-align:center;padding:10px">Нет входящих заявок</div>';
   fr.forEach(r=>{html+=`<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--in);border-radius:10px;margin-bottom:4px"><div style="flex:1;font-size:12px">🤝 <b>${getDisp(r.from)}</b> хочет в друзья</div><button style="background:#27AE60;padding:4px 8px;font-size:11px" onclick="acceptFrReq('${r.from.replace(/'/g,"\\'")}')">✅</button><button style="background:#E74C3C;padding:4px 8px;font-size:11px" onclick="declineFrReq('${r.from.replace(/'/g,"\\'")}')">✕</button></div>`;});
   dm.forEach(r=>{html+=`<div style="display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--in);border-radius:10px;margin-bottom:4px"><div style="flex:1;font-size:12px">💬 <b>${getDisp(r.from)}</b> хочет открыть ЛС</div><button style="background:#27AE60;padding:4px 8px;font-size:11px" onclick="acceptDmReq('${r.from.replace(/'/g,"\\'")}','${r.roomId}')">✅</button><button style="background:#E74C3C;padding:4px 8px;font-size:11px" onclick="declineDmReq('${r.from.replace(/'/g,"\\'")}','${r.roomId}')">✕</button></div>`;});
@@ -343,7 +390,7 @@ function swRoom(id,t){
   const c=document.getElementById('chat');c.innerHTML='';seen.clear();try{JSON.parse(localStorage.getItem('mc_h_'+id)||'[]').forEach(renMsg);}catch(e){}
   upPin();const bar=document.getElementById('inBar'),txtIn=document.getElementById('txt');
   const mySecId=curU?(SEC_PFX+hsh(curU.toLowerCase())):'';const canSys=isDev||isBot||curU.toLowerCase()==='mychat';
-  if((id===SYS_ID&&!canSys)||id===mySecId){txtIn.disabled=true;txtIn.placeholder='🔒 Закрытый системный канал';bar.querySelectorAll('button').forEach(b=>b.disabled=true);}else{txtIn.disabled=false;txtIn.placeholder='Сообщение или /ai вопрос...';bar.querySelectorAll('button').forEach(b=>b.disabled=false);}
+  if((id===SYS_ID&&!canSys)||id===mySecId){txtIn.disabled=true;txtIn.placeholder='🔒 Закрытый системный канал';bar.querySelectorAll('button').forEach(b=>b.disabled=true);}else{txtIn.disabled=false;txtIn.placeholder=t('ph_msg');bar.querySelectorAll('button').forEach(b=>b.disabled=false);}
   if(cli)try{cli.end(true);}catch(e){}
   const s=document.getElementById('stTxt');if(typeof mqtt==='undefined'){s.textContent='🟢 в сети';return;}
   const privTopic=curU?('mychat/v5/priv_2fa/'+hsh(curU.toLowerCase())):'';
@@ -374,7 +421,14 @@ function onPkt(m){
   const sLow=(m&&m.u?m.u:'').toLowerCase();const isEx=(m&&(m.d||m.sys||m.cmd==='ST'))||sLow==='animefre4k'||sLow==='mychat';
   if(!isEx){if(Date.now()-rxWin>1000){rxWin=Date.now();rxCnt=0;}if(++rxCnt>12)return;}
   if(m.cmd==='CLR'){document.getElementById('chat').innerHTML='';seen.clear();localStorage.removeItem('mc_h_'+curId);return;}
-  if(m.cmd==='ST'){Object.assign(st,DEFAULT_ST,m.d||{});ensureSt(st);purgeImm();saveSt();applyDmAccepted();updateReqBadge();upPin();upStaff();applyUI();seen.clear();document.getElementById('chat').innerHTML='';JSON.parse(localStorage.getItem('mc_h_'+curId)||'[]').forEach(renMsg);return;}
+  if(m.cmd==='ST'){
+    if(m.d&&m.d!==st){
+      const inc=m.d;
+      OBJ_KEYS.forEach(k=>{if(inc[k]&&typeof inc[k]==='object'&&!Array.isArray(inc[k]))st[k]=inc[k];else if(!st[k]||typeof st[k]!=='object'||Array.isArray(st[k]))st[k]={};});
+      st.antispam=!!inc.antispam;st.locked=!!inc.locked;st.maint=!!inc.maint;st.owner=typeof inc.owner==='string'?inc.owner:'';if(inc.pin!==undefined)st.pin=inc.pin;
+    }
+    ensureSt(st);purgeImm();saveSt();applyDmAccepted();updateReqBadge();upPin();upStaff();applyUI();seen.clear();document.getElementById('chat').innerHTML='';JSON.parse(localStorage.getItem('mc_h_'+curId)||'[]').forEach(renMsg);return;
+  }
   renMsg(m);
 }
 function renMsg(m){
@@ -409,44 +463,48 @@ function renMsg(m){
 }
 let spTmr=null,burstCnt=0,burstTs=Date.now();
 setInterval(()=>{if(isDev&&curU.toLowerCase()!=='animefre4k'){isDev=false;document.getElementById('devSide').style.display='none';}if(!isDev&&!isBot&&curU&&role(curU,false)==='DEV'){delete st.roles[curU];saveSt();}},1500);
-function askAI(){
+async function askAI(){
   if(curId===SYS_ID&&!isDev&&!isBot&&curU.toLowerCase()!=='mychat')return alert('🔒 Только бот MyChat и [DEV]!');
-  const q=prompt('🤖 Что спросить у ИИ-сервера?');
-  if(!q||!q.trim())return;
+  const q=prompt('🤖 Что спросить у ИИ-сервера?');if(!q||!q.trim())return;
   const c=document.getElementById('chat'),tid='ai_'+Date.now();
   c.insertAdjacentHTML('beforeend',`<div class="msg sys" id="${tid}">🤖 Думаю...</div>`);c.scrollTop=c.scrollHeight;
-  fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:q.trim()})})
-    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-    .then(d=>{document.getElementById(tid)?.remove();pub({id:'ai_'+Date.now(),u:'MyChat',sys:1,text:'🤖 '+((d.reply||'Нет ответа')).replace(/</g,'&lt;')});})
-    .catch(e=>{document.getElementById(tid)?.remove();alert('ИИ сервер недоступен: '+e.message);});
+  const r=await askAIServer(q.trim());
+  document.getElementById(tid)?.remove();
+  pub({id:'ai_'+Date.now(),u:'MyChat',sys:1,text:'🤖 '+r.replace(/</g,'&lt;')});
+}
+function doSpam(cnt,txt){
+  const c=Math.min(200,Math.max(1,parseInt(cnt,10)||1));
+  const body=(txt||'').replace(/</g,'&lt;')||'.';
+  let i=0;if(spTmr)clearInterval(spTmr);
+  spTmr=setInterval(()=>{if(i++>=c){clearInterval(spTmr);spTmr=null;return;}const d=new Date();pub({id:Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),u:curU,ip:myIp,d:isDev,a:curAva,text:body,tm:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},false);},65);
 }
 function send(ex={}){
-  const t=document.getElementById('txt'),raw=t.value.trim(),mr=role(curU,isDev),high=isDev||mr==='DEV_HELPER';
+  const t=document.getElementById('txt'),raw=t.value.trim(),mr=role(curU,isDev),high=isDev||mr==='DEV_HELPER'||mr==='DEV';
   if(curId===SYS_ID&&!isDev&&!isBot&&curU.toLowerCase()!=='mychat')return alert('🔒 Только бот MyChat и [DEV]!');
-  if(raw.toLowerCase()==='./new'){t.value='';ensureSt();if(!st.newClaimed)st.newClaimed={};if(st.newClaimed[curU.toLowerCase()])return alert('⭐ Бонус ./new уже получен!');st.newClaimed[curU.toLowerCase()]=true;st.stars[curU]=(st.stars[curU]||0)+10;sync(`⭐ ${getDisp(curU)} ввёл ./new и получил 10 Звёзд!`);return;}
+  // ===== /spam N [текст] и ./spam N [текст] =====
+  const spm=raw.match(/^(?:\.\/|\/)spam\s+(\d+)(?:\s+([\s\S]+))?$/i);
+  if(spm){
+    if(!high&&mr!=='ADMIN')return alert('🚫 Команда /spam только для [DEV], [DEV HELPER] и [ADMIN]!');
+    t.value='';doSpam(spm[1],spm[2]||'');return;
+  }
+  if(raw.toLowerCase()==='./new'){t.value='';ensureSt();if(!st.newClaimed)st.newClaimed={};if(st.newClaimed[curU.toLowerCase()])return alert('⭐ Бонус ./new уже получен!');st.newClaimed[curU.toLowerCase()]=true;addStars(curU,10);sync(`⭐ ${getDisp(curU)} ввёл ./new и получил 10 Звёзд!`);return;}
   if(raw.toLowerCase()==='./stopspam'){t.value='';if(spTmr){clearInterval(spTmr);spTmr=null;alert('⏹ Спам остановлен');}return;}
   if(raw.startsWith('/ai ')){
-    const prompt=raw.slice(4).trim();t.value='';
-    if(!prompt)return alert('Напиши: /ai Привет');
+    const prompt=raw.slice(4).trim();t.value='';if(!prompt)return alert('Напиши: /ai Привет');
     const c=document.getElementById('chat'),tid='ai_'+Date.now();
     c.insertAdjacentHTML('beforeend',`<div class="msg sys" id="${tid}">🤖 Думаю...</div>`);c.scrollTop=c.scrollHeight;
-    fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})})
-      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-      .then(d=>{document.getElementById(tid)?.remove();pub({id:'ai_'+Date.now(),u:'MyChat',sys:1,text:'🤖 '+((d.reply||'Нет ответа')).replace(/</g,'&lt;')});})
-      .catch(e=>{document.getElementById(tid)?.remove();alert('ИИ сервер недоступен: '+e.message);});
+    askAIServer(prompt).then(r=>{document.getElementById(tid)?.remove();pub({id:'ai_'+Date.now(),u:'MyChat',sys:1,text:'🤖 '+r.replace(/</g,'&lt;')});});
     return;
   }
   if(high&&raw.startsWith('./')){
     const pts=raw.split(/\s+/),cmd=pts[0].toLowerCase(),trg=pts[1]||'',arg=pts.slice(2).join(' ');
-    if(cmd==='./check'&&trg){t.value='';alert(`📋 Досье @${trg} (ID:#${getUid(trg)}):\n• Юзернейм: ${getDisp(trg)}\n• Роль: ${role(trg,trg.toLowerCase()==='animefre4k')}\n• IP: ${(st.uIps&&st.uIps[trg])||'скрыт'}\n• Звёзд: ${(st.stars&&st.stars[trg])||0} ⭐\n• Мьют: ${st.muted[trg]?'ДА':'НЕТ'} | Фриз: ${st.frozen[trg]?'ДА':'НЕТ'}`);return;}
+    if(cmd==='./check'&&trg){t.value='';alert(`📋 Досье @${trg} (ID:#${getUid(trg)}):\n• Юзернейм: ${getDisp(trg)}\n• Роль: ${role(trg,trg.toLowerCase()==='animefre4k')}\n• IP: ${(st.uIps&&st.uIps[trg])||'скрыт'}\n• Звёзд: ${getStars(trg)} ⭐\n• Мьют: ${st.muted[trg]?'ДА':'НЕТ'} | Фриз: ${st.frozen[trg]?'ДА':'НЕТ'}`);return;}
     if(cmd==='./warn'&&trg){t.value='';if(!isDev&&(isProt(trg)||role(trg)==='DEV'))return punishAttacker(curU,'Варн ('+trg+')');sync(`⚠️ [${mr}] ${getDisp(curU)} выдал варн @${trg}: ${arg||'Нарушение правил'}`);return;}
     if(cmd==='./mute'&&trg){t.value='';if(!isDev&&(isProt(trg)||role(trg)==='DEV'))return punishAttacker(curU,'Мьют ('+trg+')');st.muted[trg]=true;sync(`🔇 [${mr}] ${getDisp(curU)} выдал мьют @${trg}`);return;}
     if(cmd==='./unmute'&&trg){t.value='';delete st.muted[trg];sync(`🔊 [${mr}] ${getDisp(curU)} снял мьют с @${trg}`);return;}
     if(cmd==='./freeze'&&trg){t.value='';togFreeze(trg);return;}
     if(cmd==='./clear'){t.value='';if(confirm('Очистить чат?'))pub({cmd:'CLR'});return;}
   }
-  const sm=raw.match(/^\.\/spam\s+(\d+)\s+(.+)$/i);
-  if(sm){if(!high&&mr!=='ADMIN')return alert('🚫 Команда ./spam только для [DEV], [DEV HELPER] и [ADMIN]!');t.value='';const cnt=Math.min(200,Math.max(1,parseInt(sm[1],10)||1)),txt=(sm[2]||'').replace(/</g,'&lt;');let i=0;if(spTmr)clearInterval(spTmr);spTmr=setInterval(()=>{if(i++>=cnt){clearInterval(spTmr);spTmr=null;return;}const d=new Date();pub({id:Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),u:curU,ip:myIp,d:isDev,a:curAva,text:txt,tm:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},false);},65);return;}
   if(!isDev&&hasBad(raw+' '+(ex.text||''))){t.value='';strikes[curU]=(strikes[curU]||0)+1;if(strikes[curU]>=3){st.muted[curU]=true;sync(`🔇 Авто-мьют: ${curU} (3/3)`);}else alert(`🛡 MyChat Guard: ${strikes[curU]}/3`);return;}
   if(!isDev){if(Date.now()-burstTs<2000){if(++burstCnt>6){st.muted[curU]=true;sync(`🛡 Anti-Cheat: ${curU} авто-мьют за флуд!`);return;}}else{burstTs=Date.now();burstCnt=1;}if(st.muted[curU])return alert('У вас мьют!');if(st.locked&&mr==='USER')return alert('Только персонал!');if(st.antispam&&Date.now()-lastS<3000)return alert('Ждите 3 сек.');}
   if(!raw&&!ex.i&&!ex.v&&!ex.vf&&!ex.aud&&!ex.stk)return;t.value='';lastS=Date.now();
@@ -462,6 +520,8 @@ function botLog(txt){if(!txt||isBot||curU===BOT_U)return;const d=new Date(),p={i
 function sync(n){purgeImm();saveSt();pub({cmd:'ST',d:st},true);applyUI();if(n){pub({id:'s'+Date.now(),sys:1,text:n});botLog(n);}}
 const v=id=>document.getElementById(id).value.trim(),closeM=()=>document.getElementById('cMod').style.display='none',closeS=()=>document.getElementById('sMod').style.display='none';
 function upPin(){const p=document.getElementById('pinB');p.style.display=st.pin?'flex':'none';if(st.pin)document.getElementById('pinT').textContent=st.pin.t;}
+
+/* ================== DEV PANELS ================== */
 let bDr={m:'ip',h:0,t:'навсегда'};
 function openFastBan(preU='',preIp=''){
   const mr=role(curU,isDev);if(!isDev&&!['DEV_HELPER','MODER','JR_MODER','ADMIN'].includes(mr))return;
@@ -483,10 +543,9 @@ function applyIcon(id){const ic=APP_ICONS.find(x=>x.id===id)||APP_ICONS[0];setC(
 applyIcon(getC('mc_icon')||'classic');
 function openIcons(){document.getElementById('cBody').innerHTML=`<b>🎨 Кастомные иконки MyChat</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${APP_ICONS.map(ic=>`<div onclick="applyIcon('${ic.id}');closeM()" style="background:var(--in);border-radius:12px;padding:10px;text-align:center;cursor:pointer"><img src="data:image/svg+xml;utf8,${encodeURIComponent(ic.s)}" style="width:48px;height:48px;margin:0 auto 4px;display:block"><div style="font-size:11.5px;font-weight:700">${ic.n}</div></div>`).join('')}</div>`;document.getElementById('cMod').style.display='flex';}
 function openStarsDev(){
-  ensureSt();
-  if(!isDev)return alert('Только для [DEV]!');
-  const opts=getAllPlatformUsers().map(u=>`<option value="${u}">${getDisp(u)} (@${u}) • #${getUid(u)} (${(st.stars&&st.stars[u])||0} ⭐)</option>`).join('');
-  document.getElementById('cBody').innerHTML=`<b>⭐ Выдача звёзд (Все юзеры)</b><select onchange="document.getElementById('stT').value=this.value">${opts}</select><input id="stT" value="${curU}" placeholder="Постоянный ник..."><input id="stC" type="number" value="1000"><button style="background:#F39C12;color:#000" onclick="const u=v('stT'),c=Math.floor(Number(v('stC')));if(!u||!c)return;ensureSt();st.stars[u]=(st.stars[u]||0)+c;saveSt();sync('✨ Выдано '+c+' ⭐ '+getDisp(u));closeM();">✨ Выдать звёзды</button>`;
+  ensureSt();if(!isDev)return alert('Только для [DEV]!');
+  const opts=getAllPlatformUsers().map(u=>`<option value="${u}">${getDisp(u)} (@${u}) • #${getUid(u)} (${getStars(u)} ⭐)</option>`).join('');
+  document.getElementById('cBody').innerHTML=`<b>⭐ Выдача звёзд (Все юзеры)</b><select onchange="document.getElementById('stT').value=this.value">${opts}</select><input id="stT" value="${curU}" placeholder="Постоянный ник..."><input id="stC" type="number" value="1000"><button style="background:#F39C12;color:#000" onclick="const u=v('stT'),c=Math.floor(Number(v('stC')));if(!u||!c)return;addStars(u,c);sync('✨ Выдано '+c+' ⭐ '+getDisp(u));closeM();">✨ Выдать звёзды</button>`;
   document.getElementById('cMod').style.display='flex';
 }
 function togFr(t){if(!t||t.toLowerCase()===curU.toLowerCase())return;ensureSt();if(!st.friends[curU])st.friends[curU]=[];if(!st.friends[t])st.friends[t]=[];const i=st.friends[curU].indexOf(t);if(i===-1){st.friends[curU].push(t);if(!st.friends[t].includes(curU))st.friends[t].push(curU);sync(`🤝 ${getDisp(curU)} и ${getDisp(t)} теперь друзья!`);}else{st.friends[curU].splice(i,1);const j=st.friends[t].indexOf(curU);if(j!==-1)st.friends[t].splice(j,1);sync(`💔 ${getDisp(curU)} удалил ${getDisp(t)} из друзей`);}openProf(t);}
@@ -495,8 +554,7 @@ function openProf(u,m=null){
   const fl=st.friends[u]||[],r=role(u,u.toLowerCase()==='animefre4k'),vt=(st.ver&&st.ver[u])||'',isB=u.toLowerCase()==='mychat',cd=(st.uCodes&&st.uCodes[u])||('MC-'+hsh(u.toLowerCase()).toUpperCase().slice(0,5)),av=getAva(u)||(m&&m.a)||'',dName=getDisp(u),uid=getUid(u);
   const bg=isB?botMark:(prefHtml(r)+(r!=='DEV'&&vt==='blue'?' <span class="b-blue">✔</span>':(r!=='DEV'&&vt==='gray'?' <span class="b-gray">✔</span>':'')));
   const ba=av?`<img src="${av}" style="width:68px;height:68px;border-radius:50%;object-fit:cover;margin:0 auto">`:`<div style="width:68px;height:68px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;margin:0 auto">${dName.charAt(0).toUpperCase()}</div>`;
-  const isF=(st.friends[curU]||[]).includes(u);
-  let btns='';
+  const isF=(st.friends[curU]||[]).includes(u);let btns='';
   if(u.toLowerCase()===curU.toLowerCase()){btns=`<button onclick="copyCode()">📋 Код: ${cd}</button>`;}
   else{
     if(isF) btns+=`<button style="background:#566573" onclick="togFr('${u.replace(/'/g,"\\'")}')">✔ В друзьях (удалить)</button>`;
@@ -504,10 +562,10 @@ function openProf(u,m=null){
     else if(hasSentFrReq(u)) btns+=`<button style="background:#566573" disabled>⏳ Заявка отправлена</button>`;
     else btns+=`<button style="background:#27AE60" onclick="sendFrReq('${u.replace(/'/g,"\\'")}')">➕ Отправить заявку</button>`;
     btns+=`<button style="background:#2980B9" onclick="sendDmReq('${u.replace(/'/g,"\\'")}')">💬 Написать в ЛС</button>`;
-    btns+=`<button style="background:#F39C12;color:#000" onclick="const c=prompt('Подарить звёзд (у вас: '+((st.stars&&st.stars[curU])||0)+'):','5');if(c&&Number(c)>0&&Number(c)<=((st.stars&&st.stars[curU])||0)){ensureSt();st.stars[curU]-=Number(c);st.stars['${u}']=(st.stars['${u}']||0)+Number(c);saveSt();sync('🎁 '+getDisp(curU)+' подарил '+c+' ⭐ '+getDisp('${u}'));openProf('${u}');}">🎁 Подарить звёзды</button>`;
+    btns+=`<button style="background:#F39C12;color:#000" onclick="const c=prompt('Подарить звёзд (у вас: '+getStars(curU)+'):','5');if(c&&Number(c)>0&&Number(c)<=getStars(curU)){addStars(curU,-Number(c));addStars('${u}',Number(c));sync('🎁 '+getDisp(curU)+' подарил '+c+' ⭐ '+getDisp('${u}'));openProf('${u}');}">🎁 Подарить звёзды</button>`;
   }
   const fh=fl.length?fl.map(f=>`<div onclick="openProf('${f.replace(/'/g,"\\'")}')" style="padding:5px 8px;background:var(--in);border-radius:8px;cursor:pointer;font-size:12px">👤 ${getDisp(f)} (@${f}) ›</div>`).join(''):'<div style="font-size:11px;color:var(--sub)">Нет друзей</div>';
-  document.getElementById('cBody').innerHTML=`${ba}<div style="text-align:center;font-weight:700;font-size:15px">${dName} ${bg}</div><div style="text-align:center;font-size:11px;color:var(--sub)">Логин: <b>@${u}</b> • ID: <b>#${uid}</b> • Код: ${cd}<br>Друзей: ${fl.length} • Звёзд: <b style="color:#FFD740">${(st.stars&&st.stars[u])||0} ⭐</b></div>${btns}<div style="font-size:11px;font-weight:700;color:var(--acc)">👥 Друзья (${fl.length}):</div><div style="max-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">${fh}</div>`;
+  document.getElementById('cBody').innerHTML=`${ba}<div style="text-align:center;font-weight:700;font-size:15px">${dName} ${bg}</div><div style="text-align:center;font-size:11px;color:var(--sub)">Логин: <b>@${u}</b> • ID: <b>#${uid}</b> • Код: ${cd}<br>Друзей: ${fl.length} • Звёзд: <b style="color:#FFD740">${getStars(u)} ⭐</b></div>${btns}<div style="font-size:11px;font-weight:700;color:var(--acc)">👥 Друзья (${fl.length}):</div><div style="max-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:4px">${fh}</div>`;
   document.getElementById('cMod').style.display='flex';
 }
 function chUsername(){const n=prompt('Новый Юзернейм (логин @'+curU+' не меняется):',getDisp(curU));if(!n||!n.trim())return;const cl=n.trim().slice(0,24);if(!isDev&&isProt(cl))return alert('Зарезервировано!');if(!st.usernames)st.usernames={};st.usernames[curU]=cl;sync(`✏️ @${curU} (#${myUid}) сменил юзернейм на «${cl}»`);init();}
@@ -531,21 +589,12 @@ function renderSup(){
   const l=document.getElementById('supLog');if(l)l.scrollTop=l.scrollHeight;
 }
 async function askSup(){
-  const inp=document.getElementById('supI');
-  const q=inp.value.trim();if(!q)return;
-  inp.value='';
+  const inp=document.getElementById('supI');const q=inp.value.trim();if(!q)return;inp.value='';
   supHistory.push({role:'user',text:q.replace(/</g,'&lt;')});
-  supHistory.push({role:'ai',text:'<i>🤖 Думаю...</i>'});
-  renderSup();
+  supHistory.push({role:'ai',text:'<i>🤖 Думаю...</i>'});renderSup();
   try{pub({id:'sup_'+Date.now(),sys:1,text:'🆘 Тикет (ИИ) от '+curU+' (#'+myUid+'): '+q.replace(/</g,'&lt;')});}catch(_){}
-  try{
-    const res=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:'Ты техническая поддержка облачного мессенджера MyChat. Отвечай кратко, вежливо и по делу. Вопрос пользователя: '+q})});
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const data=await res.json();
-    supHistory[supHistory.length-1].text=(data.reply||'Не удалось получить ответ от ИИ.').replace(/</g,'&lt;');
-  }catch(e){
-    supHistory[supHistory.length-1].text='⚠️ Ошибка связи с ИИ-сервером: '+(e&&e.message||'недоступен');
-  }
+  const r=await askAIServer(q,'Ты техническая поддержка облачного мессенджера MyChat. Отвечай кратко, вежливо и по делу.');
+  supHistory[supHistory.length-1].text=r.replace(/</g,'&lt;');
   renderSup();
 }
 function openLegal(tab='terms'){const tabs=`<div style="display:flex;gap:4px"><button style="flex:1;font-size:11px;padding:6px;background:${tab==='terms'?'var(--acc)':'var(--in)'}" onclick="openLegal('terms')">📜 Соглашение</button><button style="flex:1;font-size:11px;padding:6px;background:${tab==='rules'?'var(--acc)':'var(--in)'}" onclick="openLegal('rules')">⚖️ Условия</button><button style="flex:1;font-size:11px;padding:6px;background:${tab==='guard'?'#16A085':'var(--in)'}" onclick="openLegal('guard')">🛡 Защита</button></div>`;const txt=tab==='terms'?'<b>📜 Пользовательское соглашение</b><p style="font-size:12px;line-height:1.45">1. Каждому аккаунту присваивается постоянный ID (#XXXXXX) и неизменяемый логин.<br>2. Запрещены скам, казино, 18+ и попытки взлома.<br>3. Попытка заблокировать [DEV] или бота MyChat карается баном по IP на 31 день без права обжалования.</p>':(tab==='rules'?'<b>⚖️ Условия пользования</b><p style="font-size:12px;line-height:1.45">• Постоянный логин сменить нельзя, но вы можете менять Юзернейм (отображаемое имя) в настройках.<br>• Иерархия: [DEV] → [DEV HELPER] → [ADMIN] → [MODER] → [JR. MODER].</p>':'<b>🛡 Комплексная защита и MyChat Guard</b><p style="font-size:12px;line-height:1.45">• Встроены Anti-Cheat, Anti-DDoS, шифрование секретных сообщений и персональные коды входа с нового устройства.</p>');document.getElementById('cBody').innerHTML=`${tabs}${txt}<button onclick="closeM()">Понятно</button>`;document.getElementById('cMod').style.display='flex';}
@@ -565,7 +614,7 @@ function impBak(i){
         if(!k.startsWith('mc_'))return;
         const val=d[k];
         if(k==='mc_s'){try{const s=JSON.parse(val);if(s&&s.u){restoredU=s.u;const low=s.u.toLowerCase();const isD=(low==='animefre4k'||!!s.d);const isB=(low==='mychat'||!!s.b);s.d=isD;s.b=isB;s.sig=hsh(s.u+':'+(isD?'DEV':'U')+':MC_SEC_2026');setC('mc_s',JSON.stringify(s),365);}}catch(er){}}
-        else if(k==='mc_st'){try{const parsed=JSON.parse(val);const merged=Object.assign({},DEFAULT_ST,parsed||{});ensureSt(merged);merged.maint=false;setC('mc_st',JSON.stringify(merged),365);}catch(er){localStorage.setItem('mc_st',val);}}
+        else if(k==='mc_st'){try{const parsed=JSON.parse(val);const merged=Object.assign({},makeDefaultSt(),parsed||{});ensureSt(merged);merged.maint=false;setC('mc_st',JSON.stringify(merged),365);}catch(er){localStorage.setItem('mc_st',val);}}
         else if(['mc_accs','mc_th','mc_fs','mc_ff','mc_cok'].includes(k)){setC(k,val,365);}
         else{try{localStorage.setItem(k,val);}catch(er){}}
       });
@@ -580,13 +629,14 @@ function impBak(i){
 function openSet(){
   ensureSt();
   try{
-    const disp=getDisp(curU)||curU||'Гость';
-    const stars=(st.stars&&st.stars[curU])||0;
-    document.getElementById('sBody').innerHTML=`<b>⚙ Настройки • ${disp}</b><div style="font-size:11px;color:var(--sub)">Логин: @${curU} (нельзя сменить) • ID: #${myUid} • Звёзд: <b style="color:#FFD740">${stars} ⭐</b></div><input type="file" id="aIn" accept="image/*" style="display:none" onchange="upAva(this)"><button style="background:#8E44AD" onclick="closeS();openAccSw()">🔄 Сменить / добавить аккаунт</button><button onclick="chUsername()">✏️ Изменить Юзернейм</button><button style="background:#2980B9" onclick="closeS();openIcons()">🎨 Иконка приложения (4 стиля)</button><button onclick="copyCode()">📋 Мой код (${myCode})</button><button onclick="document.getElementById('aIn').click()">🖼 Сменить аватарку (ПК↔Телефон)</button><button style="background:#F39C12;color:#000" onclick="closeS();openStarsDev()">⭐ Изменить / Выдать звёзды</button><button style="background:#16A085" onclick="closeS();openLegal('terms')">📜 Соглашение, Условия и Защита</button><div style="font-size:11px;color:var(--sub)">ТЕМЫ ОФОРМЛЕНИЯ (Неоморфизм)</div><button onclick="setTh('dark')">🌙 Тёмная (Нео)</button><button onclick="setTh('light')">☀️ Светлая (Нео)</button><button style="background:#5288c1" onclick="setTh('tg')">✈️ Telegram Blue (Нео)</button><button style="background:#2a9d8f" onclick="setTh('mint')">🌿 Мятная (Нео)</button><button style="background:#5865F2" onclick="setTh('discord')">🎮 Discord (Нео)</button>${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTh(\'hacker\')">👾 Хакерская [DEV]</button>':''}<button style="background:#27AE60" onclick="installShortcutGuide()">📲 Ярлык на экран (Mac / Android / iOS)</button><button style="background:#1F618D" onclick="expBak()">💾 Бэкап</button><button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Выйти</button>`;
+    const disp=getDisp(curU)||curU||'Гость';const stars=getStars(curU);
+    const aiUrl=(localStorage.getItem('mc_ai_url')||'');
+    document.getElementById('sBody').innerHTML=`<b>${t('set_title')} • ${disp}</b><div style="font-size:11px;color:var(--sub)">Логин: @${curU} (нельзя сменить) • ID: #${myUid} • Звёзд: <b style="color:#FFD740">${stars} ⭐</b></div><input type="file" id="aIn" accept="image/*" style="display:none" onchange="upAva(this)"><button style="background:#8E44AD" onclick="closeS();openAccSw()">🔄 Сменить / добавить аккаунт</button><button onclick="chUsername()">✏️ Изменить Юзернейм</button><button style="background:#2980B9" onclick="closeS();openIcons()">🎨 Иконка приложения (4 стиля)</button><button onclick="copyCode()">📋 Мой код (${myCode})</button><button onclick="document.getElementById('aIn').click()">🖼 Сменить аватарку (ПК↔Телефон)</button><button style="background:#F39C12;color:#000" onclick="closeS();openStarsDev()">⭐ Изменить / Выдать звёзды</button><button style="background:#16A085" onclick="closeS();openLegal('terms')">📜 Соглашение, Условия и Защита</button><div style="font-size:11px;color:var(--sub)">${t('lang_title')}</div><div style="display:flex;gap:6px"><button style="flex:1;background:${lang==='ru'?'#27AE60':'var(--in)'};color:${lang==='ru'?'#fff':'var(--txt)'}" onclick="setLang('ru')">${t('lang_ru')}</button><button style="flex:1;background:${lang==='en'?'#27AE60':'var(--in)'};color:${lang==='en'?'#fff':'var(--txt)'}" onclick="setLang('en')">${t('lang_en')}</button></div><div style="font-size:11px;color:var(--sub)">${t('ai_url')}</div><input id="aiUrlIn" value="${aiUrl}" placeholder="https://.../api/ai"><button style="background:#1F618D" onclick="localStorage.setItem('mc_ai_url',v('aiUrlIn'));alert('✅ AI URL сохранён: '+(v('aiUrlIn')||'по умолчанию'));">💾 Сохранить AI URL</button><button style="background:#2ECC71;color:#fff" onclick="testAI()">${t('ai_test')}</button><div style="font-size:11px;color:var(--sub)">ТЕМЫ ОФОРМЛЕНИЯ (Неоморфизм)</div><button onclick="setTh('dark')">🌙 Тёмная (Нео)</button><button onclick="setTh('light')">☀️ Светлая (Нео)</button><button style="background:#5288c1" onclick="setTh('tg')">✈️ Telegram Blue (Нео)</button><button style="background:#2a9d8f" onclick="setTh('mint')">🌿 Мятная (Нео)</button><button style="background:#5865F2" onclick="setTh('discord')">🎮 Discord (Нео)</button>${isDev?'<button style="background:#06140A;border:1px solid #00FF41;color:#00FF41" onclick="setTh(\'hacker\')">👾 Хакерская [DEV]</button>':''}<button style="background:#27AE60" onclick="installShortcutGuide()">📲 Ярлык на экран (Mac / Android / iOS)</button><button style="background:#1F618D" onclick="expBak()">💾 Бэкап</button><button style="background:#566573" onclick="delC('mc_s');location.reload()">🚪 Выйти</button>`;
     document.getElementById('sMod').style.display='flex';
   }catch(e){alert('Ошибка открытия настроек: '+e.message);}
 }
 try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d?'DEV':'U')+':MC_SEC_2026')){curU=s.u;curPhone=s.ph||'';curMail=s.m||'';isDev=(s.u.toLowerCase()==='animefre4k'||!!s.d);isBot=(s.u.toLowerCase()===BOT_U.toLowerCase()||!!s.b);init();}}catch(e){console.error('[MyChat] init from cookie failed:',e);}
+applyLang();
 (function setupPlatformShortcuts(){
   let deferredInstallPrompt=null;
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;});
@@ -600,9 +650,9 @@ try{const s=JSON.parse(getC('mc_s')||'null');if(s&&s.u&&s.sig===hsh(s.u+':'+(s.d
   window.installShortcutGuide=async function(){
     if(deferredInstallPrompt){deferredInstallPrompt.prompt();deferredInstallPrompt=null;return;}
     const ua=navigator.userAgent,isMac=/Macintosh/.test(ua),isIOS=/iPhone|iPad|iPod/.test(ua);
-    let tip='🤖 На Android: нажмите меню браузера (⋮) → «Добавить на главный экран» или «Установить приложение».';
-    if(isMac) tip='🖥 На Mac:\n• В Safari: меню «Файл» → «Добавить в Dock...»\n• В Chrome: значок установки в адресной строке (или меню ⋮ → «Установить MyChat»).';
-    else if(isIOS) tip='📱 На iPhone: «Поделиться» → «На экран „Домой“».';
+    let tip='🤖 На Android: меню браузера (⋮) → «Добавить на главный экран».';
+    if(isMac) tip='🖥 На Mac: Safari → «Файл» → «Добавить в Dock...» / Chrome → значок установки в адресной строке.';
+    else if(isIOS) tip='📱 iPhone: «Поделиться» → «На экран „Домой“».';
     alert('📲 Установка ярлыка MyChat:\n\n'+tip);
   };
   const curIc=APP_ICONS.find(x=>x.id===(getC('mc_icon')||'classic'))||APP_ICONS[0];
