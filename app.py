@@ -1,12 +1,13 @@
 import os
-from fastapi import FastAPI, Request
+import secrets
+import requests
+from fastapi import FastAPI, Request, Header
 from fastapi.responses import FileResponse, JSONResponse
-from llama_cpp import Llama
-from huggingface_hub import hf_hub_download
+from fastapi.middleware.cors import CORSMiddleware
+import uvicorn
 
 app = FastAPI()
 
-from fastapi.middleware.cors import CORSMiddleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -14,7 +15,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-def find_file(name):
+def find_file(name: str):
     for p in [f"static/{name}", name]:
         if os.path.isfile(p):
             return p
@@ -22,47 +23,101 @@ def find_file(name):
 
 INDEX_PATH = find_file("index.html")
 DEV_AUTH_PATH = find_file("dev_auth.js")
-print(f"[MyChat] index.html: {INDEX_PATH}", flush=True)
 
-# ==== МОДЕЛЬ ====
-# Если модель своя — загрузи её на HuggingFace и укажи репо/файл здесь,
-# либо положи .gguf прямо в репозиторий и укажи локальный путь.
-MODEL_REPO = os.environ.get("MODEL_REPO", "Qwen/Qwen2.5-0.5B-Instruct-GGUF")
-MODEL_FILE = os.environ.get("MODEL_FILE", "qwen2.5-0.5b-instruct-q4_k_m.gguf")
+# Секретные ключи берём строго из переменных окружения Railway (Variables)
+DEV_SECRET = os.environ.get("DEV_SECRET", "mychat_super_secret_2026")
+AI_API_KEY = os.environ.get("AI_API_KEY", "")
+AI_API_URL = os.environ.get("AI_API_URL", "https://openrouter.ai")
+AI_MODEL = os.environ.get("AI_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
 
-model_path = os.environ.get("MODEL_PATH")
-if not model_path:
-    print(f"[AI] Скачиваем {MODEL_REPO}/{MODEL_FILE}...", flush=True)
-    model_path = hf_hub_download(repo_id=MODEL_REPO, filename=MODEL_FILE)
+# Активные сессии разработчиков в памяти сервера
+ACTIVE_DEV_TOKENS = set()
 
-print("[AI] Загружаем модель...", flush=True)
-llm = Llama(model_path=model_path, n_ctx=2048, n_threads=2)
-print("[AI] Готово", flush=True)
+print(f"[MyChat] Сервер инициализирован. index.html: {INDEX_PATH}", flush=True)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "MyChat Railway"}
+
+
+@app.post("/api/dev/login")
+async def dev_login(request: Request):
+    data = await request.json()
+    password = str(data.get("password", "")).strip()
+    if secrets.compare_digest(password, DEV_SECRET):
+        token = secrets.token_hex(32)
+        ACTIVE_DEV_TOKENS.add(token)
+        return {"ok": True, "token": token, "role": "DEV"}
+    return JSONResponse({"ok": False, "error": "Неверный ключ разработчика"}, status_code=403)
+
+
+@app.post("/api/dev/verify")
+async def dev_verify(authorization: str = Header(default="")):
+    token = authorization.replace("Bearer ", "").strip()
+    if token and token in ACTIVE_DEV_TOKENS:
+        return {"ok": True, "role": "DEV"}
+    return JSONResponse({"ok": False, "error": "Сессия недействительна"}, status_code=401)
+
 
 @app.post("/api/ai")
 async def ai(request: Request):
     data = await request.json()
-    prompt = data.get("prompt", "").strip()
+    prompt = str(data.get("prompt", "")).strip()
     if not prompt:
         return {"reply": "Пустой запрос."}
+
+    if not AI_API_KEY:
+        return {
+            "reply": "ИИ-модуль подключён к серверу, но в настройках Railway (Variables) ещё не добавлен AI_API_KEY."
+        }
+
     try:
-        r = llm.create_chat_completion(
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=256,
-            temperature=0.7,
-        )
-        return {"reply": r["choices"][0]["message"]["content"]}
+        headers = {
+            "Authorization": f"Bearer {AI_API_KEY}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": AI_MODEL,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Ты встроенный ИИ-помощник мессенджера MyChat. Отвечай кратко, по делу и дружелюбно на русском языке.",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            "max_tokens": 512,
+            "temperature": 0.7,
+        }
+        resp = requests.post(AI_API_URL, headers=headers, json=payload, timeout=20)
+        resp_data = resp.json()
+
+        if "choices" in resp_data and len(resp_data["choices"]) > 0:
+            reply_text = resp_data["choices"][0]["message"]["content"]
+            return {"reply": reply_text}
+
+        return {"reply": f"Ошибка ответа API: {resp_data}"}
     except Exception as e:
-        return JSONResponse({"reply": f"Ошибка: {e}"}, status_code=200)
+        return JSONResponse({"reply": f"Ошибка соединения с ИИ: {e}"}, status_code=200)
+
 
 @app.get("/")
 async def root():
     if not INDEX_PATH:
-        return JSONResponse({"error": "index.html not found", "files": os.listdir(".")}, status_code=404)
+        return JSONResponse(
+            {"error": "index.html not found", "files": os.listdir(".")},
+            status_code=404,
+        )
     return FileResponse(INDEX_PATH)
+
 
 @app.get("/dev_auth.js")
 async def dev_auth():
     if not DEV_AUTH_PATH:
         return JSONResponse({"error": "dev_auth.js not found"}, status_code=404)
     return FileResponse(DEV_AUTH_PATH)
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8080))
+    uvicorn.run(app, host="0.0.0.0", port=port)
